@@ -1,7 +1,7 @@
 import { MODULE_ID, SOCKET_NAME, VIDEO_EXTENSIONS, DEFAULT_STAMP_TINT, FONTS } from "../config.js";
 import { InvestigationBoardState } from "../state.js";
 import { collaborativeUpdate, collaborativeDelete, socket, activeGlobalSounds, activeVideoBroadcasts } from "../utils/socket-handler.js";
-import { truncateText, fitTextToArea, getNoteTextArea, resolvePinImage, getAvailablePinFiles, pickPinFileForDrawing, resolveStampImage, getAvailableStampFiles, getActiveTheme, resolveInk, openDocument } from "../utils/helpers.js";
+import { truncateText, fitTextToArea, getNoteTextArea, computeNoteFontSize, resolvePinImage, getAvailablePinFiles, pickPinFileForDrawing, resolveStampImage, getAvailableStampFiles, getActiveTheme, resolveInk, openDocument } from "../utils/helpers.js";
 import { NotePreviewer } from "../apps/note-previewer.js";
 import { getEntry } from "../utils/case-files.js";
 import { VideoPlayer } from "../apps/video-player.js";
@@ -1683,17 +1683,8 @@ export class CustomDrawing extends Drawing {
     // Font size is anchored to the settings-based note width, NOT the document shape width.
     // This means scaling the note frame (via the scale handle) gives more text area without
     // changing the character size — the user controls size explicitly via the edit panel.
-    const settingsWidth = isPhoto
-      ? game.settings.get(MODULE_ID, "photoNoteWidth")
-      : isIndex
-        ? game.settings.get(MODULE_ID, "indexNoteWidth") || 600
-        : game.settings.get(MODULE_ID, "stickyNoteWidth");
-
     const font = noteData.font || game.settings.get(MODULE_ID, "font");
-    const defaultFontSize = isIndex ? 9 : game.settings.get(MODULE_ID, "baseFontSize");
-    const baseFontSize = noteData.fontSize || defaultFontSize;
-    const fontBoost = font === "Caveat" ? 1.6 : 1.0;
-    const fontSize = (settingsWidth / 200) * baseFontSize * fontBoost;
+    const fontSize = computeNoteFontSize(noteData.type, font, noteData.fontSize);
     const textStyle = new PIXI.TextStyle({
       fontFamily: font,
       fontSize: fontSize,
@@ -1753,18 +1744,36 @@ export class CustomDrawing extends Drawing {
       };
     }
 
-    if (noteData.type === "handout") {
-      return {
-        x: x + noteWidth / 2 + (noteData.pinOffsetX ?? 0),
-        y: y + noteHeight * 0.05 + 20 + (noteData.pinOffsetY ?? 0)
-      };
-    }
-
-    // sticky, photo, index, media — pin is centered horizontally, near the top
-    // (per-note pinOffsetX/Y shift it; set by Shift-dragging the pin)
+    // Default spot (handout: near the top edge; sticky, photo, index, media: centered
+    // horizontally, near the top), turned with the note. The per-note pinOffsetX/Y
+    // (set by Shift-dragging the pin) stays in world space, so pin dragging still
+    // follows the cursor on a rotated note.
+    const base = this._rotateAroundCenter(
+      x + noteWidth / 2,
+      noteData.type === "handout" ? y + noteHeight * 0.05 + 20 : y + 23,
+      x, y,
+    );
     return {
-      x: x + noteWidth / 2 + (noteData.pinOffsetX ?? 0),
-      y: y + 23 + (noteData.pinOffsetY ?? 0)
+      x: base.x + (noteData.pinOffsetX ?? 0),
+      y: base.y + (noteData.pinOffsetY ?? 0)
+    };
+  }
+
+  /**
+   * Turn a world point that belongs to the unrotated note at (x, y) by the note's
+   * rotation around its centre, so pins and anchors stay on a tilted note.
+   */
+  _rotateAroundCenter(px, py, x = this.document.x, y = this.document.y) {
+    const deg = this.document.rotation ?? 0;
+    if (!deg) return { x: px, y: py };
+    const w = this.document.shape.width || 0;
+    const h = this.document.shape.height || 0;
+    const cx = x + w / 2, cy = y + h / 2;
+    const a = deg * Math.PI / 180;
+    const dx = px - cx, dy = py - cy;
+    return {
+      x: cx + dx * Math.cos(a) - dy * Math.sin(a),
+      y: cy + dx * Math.sin(a) + dy * Math.cos(a),
     };
   }
 
@@ -1787,12 +1796,14 @@ export class CustomDrawing extends Drawing {
     if (noteData?.type === "pin") {
       return { x: x + w / 2, y: y + h / 2 };
     }
+    let p;
     switch (anchor) {
-      case "right":  return { x: x + w,     y: y + h / 2 };
-      case "bottom": return { x: x + w / 2, y: y + h     };
-      case "left":   return { x: x,         y: y + h / 2 };
-      default:       return { x: x + w / 2, y: y         }; // "top"
+      case "right":  p = { x: x + w,     y: y + h / 2 }; break;
+      case "bottom": p = { x: x + w / 2, y: y + h     }; break;
+      case "left":   p = { x: x,         y: y + h / 2 }; break;
+      default:       p = { x: x + w / 2, y: y         }; // "top"
     }
+    return this._rotateAroundCenter(p.x, p.y, x, y);
   }
 
   /**

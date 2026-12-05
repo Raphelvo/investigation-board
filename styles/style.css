@@ -3278,3 +3278,69 @@ input.ib-case-group-name {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.ib-dialog .ib-note-size button {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 24px;
+  line-height: 1;
+  padding: 0;
+}
+.ib-dialog .ib-note-rotation-value {
+  flex: 0 0 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ib-dialog .ib-note-size-tip {
+  margin: 2px 10px 8px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* Yarn color palette (after pulling a string, or right-click on a string) */
+.ib-yarn-palette {
+  position: fixed;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  background: rgba(20, 20, 24, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.ib-yarn-palette .ib-yarn-swatch {
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.ib-yarn-palette .ib-yarn-swatch:hover,
+.ib-yarn-palette .ib-yarn-swatch.active {
+  border-color: #fff;
+  transform: scale(1.15);
+}
+.ib-yarn-palette .ib-yarn-custom {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.ib-yarn-palette .ib-yarn-remove {
+  width: 24px;
+  height: 22px;
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 0 4px;
+  color: #ff8080;
+  background: transparent;
+  border: 1px solid rgba(255, 128, 128, 0.4);
+  border-radius: 4px;
+  cursor: pointer;
+}

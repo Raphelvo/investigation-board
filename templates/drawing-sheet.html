@@ -81,13 +81,6 @@
       <textarea name="text" rows="8" placeholder="Enter note text...">{{text}}</textarea>
     </div>
 
-    {{!-- Note Size — scales the whole note (frame, photo, text area) --}}
-    <div class="form-group ib-note-size">
-      <label for="noteSize">Note Size:</label>
-      <input type="range" name="noteSize" min="50" max="400" step="10" value="{{noteSize}}" />
-      <span class="ib-note-size-value">{{noteSize}}%</span>
-    </div>
-
     <hr class="ib-section-divider">
 
     {{!-- Color Selection --}}
@@ -157,6 +150,26 @@
       </div>
       {{/if}}
     </div>
+  {{/if}}
+
+  {{!-- Size & rotation — previewed live on the board, saved with Save --}}
+  {{#if showRotation}}
+    <hr class="ib-section-divider">
+    {{#if showTextFields}}
+    <div class="form-group ib-note-size">
+      <label for="noteSize">Note Size:</label>
+      <input type="range" name="noteSize" min="50" max="400" step="10" value="{{noteSize}}" />
+      <span class="ib-note-size-value">{{noteSize}}%</span>
+    </div>
+    {{/if}}
+    <div class="form-group ib-note-size">
+      <label for="noteRotation">Rotation:</label>
+      <input type="range" name="noteRotation" min="-180" max="180" step="1" value="{{noteRotation}}" />
+      <span class="ib-note-rotation-value">{{noteRotation}}°</span>
+      <button type="button" class="ib-random-tilt" data-ib-tip="Random tilt"><i class="fas fa-dice"></i></button>
+      <button type="button" class="ib-reset-tilt" data-ib-tip="Straighten"><i class="fas fa-undo"></i></button>
+    </div>
+    <p class="ib-note-size-tip">Tip: Alt + mouse wheel over a note resizes it, Alt + Shift + wheel turns it.</p>
   {{/if}}
 
   {{!-- Pin selector for types without a font row (pin-only and handout only — media uses its own tab) --}}

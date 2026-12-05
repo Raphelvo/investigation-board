@@ -2,6 +2,10 @@
 > - **Note Size** slider in the edit window of sticky, photo and index notes (50 % – 400 %).
 > - **Auto-fit text**: long texts shrink to fit the note instead of being cut with "...". Can be turned off in the module settings.
 > - Bigger text box in the edit window.
+> - **Live preview** of Note Size, plus a **Rotation** slider (with random tilt).
+> - **Grow notes to fit**: change the text or font size and the note grows instead of the text shrinking.
+> - **Alt + mouse wheel** over a note resizes it; **Alt + Shift + wheel** turns it.
+> - **Yarn color palette** right after pulling a string, and on **right-click on a string** (recolor or remove).
 >
 > Install with the manifest URL `https://github.com/Raphelvo/investigation-board/releases/latest/download/module.json`
 

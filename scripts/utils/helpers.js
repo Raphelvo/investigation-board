@@ -332,3 +332,47 @@ export function fitTextToArea(text, style, area, minFontSize) {
   }
   return { text: text.slice(0, lo).trimEnd() + "…", fontSize: size };
 }
+
+/**
+ * Rendered font size (world px) of a sticky / photo / index note. Anchored to the
+ * settings width of the note type, not the note's own size: a bigger note gets more
+ * room for text, not bigger letters.
+ */
+export function computeNoteFontSize(noteType, font, fontSizeFlag) {
+  const settingsWidth = noteType === "photo"
+    ? game.settings.get(MODULE_ID, "photoNoteWidth")
+    : noteType === "index"
+      ? game.settings.get(MODULE_ID, "indexNoteWidth") || 600
+      : game.settings.get(MODULE_ID, "stickyNoteWidth");
+  const defaultFontSize = noteType === "index" ? 9 : game.settings.get(MODULE_ID, "baseFontSize");
+  const fontBoost = font === "Caveat" ? 1.6 : 1.0;
+  return (settingsWidth / 200) * (fontSizeFlag || defaultFontSize) * fontBoost;
+}
+
+/**
+ * Smallest proportional size (≥ the given one, ≤ maxWidth wide) at which the whole text
+ * fits at its chosen font size. Returns null when the given size already fits.
+ * @returns {{width:number, height:number}|null}
+ */
+export function sizeToFitText(noteType, text, font, fontSizeFlag, width, height, maxWidth) {
+  if (!text) return null;
+  const Metrics = PIXI.CanvasTextMetrics ?? PIXI.TextMetrics;
+  const style = new PIXI.TextStyle({
+    fontFamily: font,
+    fontSize: computeNoteFontSize(noteType, font, fontSizeFlag),
+    wordWrap: true,
+    align: "center",
+  });
+  const fits = (w, h) => {
+    const area = getNoteTextArea(noteType, w, h);
+    style.wordWrapWidth = area.width;
+    return Metrics.measureText(text, style).height <= area.height;
+  };
+  if (fits(width, height)) return null;
+  let scale = 1;
+  while (width * scale < maxWidth) {
+    scale = Math.min(scale * 1.05, maxWidth / width);
+    if (fits(width * scale, height * scale)) break;
+  }
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}

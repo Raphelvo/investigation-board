@@ -24,6 +24,7 @@ import { registerMapsHooks, MAP_REGION_DRAG, MAP_SCENE_DRAG, ALT_MAP_DRAG } from
 import { registerTips } from "./utils/tips.js";
 import { BatchEditDialog } from "./apps/batch-edit-dialog.js";
 import { registerApi } from "./api.js";
+import { registerWheelResize } from "./utils/note-size.js";
 import { getActorDisplayName, getDefaultInk } from "./utils/helpers.js";
 import { 
   createNote,
@@ -409,6 +410,7 @@ Hooks.once("init", () => {
 
 // Hook to initialize socket for collaborative editing
 Hooks.once("ready", async () => {
+  registerWheelResize();
   // Force-load module fonts so PIXI.Text can use them before the canvas renders.
   // CSS @font-face fonts load asynchronously — without this, PIXI falls back to
   // a system font if it tries to render text before the font download completes.

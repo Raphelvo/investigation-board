@@ -1,5 +1,6 @@
 import { MODULE_ID, DEFAULT_CONNECTION_LINE_WIDTH, DEFAULT_CONNECTION_LINE_STYLE } from "../config.js";
 import { InvestigationBoardState } from "../state.js";
+import { showYarnPalette } from "../apps/yarn-palette.js";
 import { collaborativeUpdate } from "../utils/socket-handler.js";
 import { getEffectiveScale } from "../utils/helpers.js";
 import { isVeiledAt } from "../utils/revelation.js";
@@ -62,22 +63,21 @@ function pseudoRandom(seed) {
 }
 
 // Helper function to draw a yarn line
-function drawYarnLine(graphics, x1, y1, x2, y2, color, width, animated = false, animationOffset = 0) {
-  const sceneScale = getEffectiveScale();
-  const midX = (x1 + x2) / 2;
-  const midY = (y1 + y2) / 2;
-  const distance = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
-  const sagAmount = distance * 0.15;
-  const dx = x2 - x1;
-  const horizontalOffset = dx * 0.05;
-  const ctrlX = midX + horizontalOffset;
-  const ctrlY = midY + sagAmount;
-  
+// Control point of a yarn string's sagging curve. Shared by drawing and hit-testing.
+function yarnControlPoint(x1, y1, x2, y2, sceneScale) {
+  const distance = Math.hypot(x2 - x1, y2 - y1);
+  const ctrlX = (x1 + x2) / 2 + (x2 - x1) * 0.05;
+  const ctrlY = (y1 + y2) / 2 + distance * 0.15;
   // Use a stable seed based on coordinates to stop flickering
   const stableSeed = Math.floor((Math.abs(x1) + Math.abs(y1) + Math.abs(x2) + Math.abs(y2)) * 100) % 10000;
   const wobble = (stableSeed % 100 / 100) * (20 * sceneScale) - (10 * sceneScale);
-  const controlPointX = ctrlX + wobble;
-  const controlPointY = ctrlY;
+  return { x: ctrlX + wobble, y: ctrlY };
+}
+
+function drawYarnLine(graphics, x1, y1, x2, y2, color, width, animated = false, animationOffset = 0) {
+  const sceneScale = getEffectiveScale();
+  const distance = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+  const { x: controlPointX, y: controlPointY } = yarnControlPoint(x1, y1, x2, y2, sceneScale);
 
   // --- DRAW SHADOW LINE FIRST ---
   const shadowOffset = 3 * sceneScale;
@@ -726,7 +726,7 @@ function onAnchorPointerDown(event, drawing, side) {
     const hit = findNearestAnchor(dropPos.x, dropPos.y, drawing);
     anchorDragState = null;
     if (hit) {
-      createConnection(drawing, hit.drawing, { sourceAnchor: side, targetAnchor: hit.anchor });
+      createConnection(drawing, hit.drawing, { sourceAnchor: side, targetAnchor: hit.anchor, askColor: true });
     }
     // No hit (empty canvas) → cancel, nothing happens — confirmed scope decision.
   };
@@ -1003,7 +1003,7 @@ export async function updateIncomingConnections(targetId, mapFn) {
 // sourceAnchor/targetAnchor: circuit-mode anchor sides ("top" default, ignored by yarn
 // rendering). color/width: pass to preserve an existing connection's look (e.g. a rewire
 // drop) instead of stamping the current player's pen — null/omitted falls back to that.
-async function createConnection(sourceDrawing, targetDrawing, { sourceAnchor = "top", targetAnchor = "top", color = null, width = null } = {}) {
+async function createConnection(sourceDrawing, targetDrawing, { sourceAnchor = "top", targetAnchor = "top", color = null, width = null, askColor = false } = {}) {
   const connections = sourceDrawing.document.flags[MODULE_ID]?.connections || [];
 
   const isDuplicate = connections.some(conn => conn.targetId === targetDrawing.document.id);
@@ -1034,6 +1034,11 @@ async function createConnection(sourceDrawing, targetDrawing, { sourceAnchor = "
   });
 
   drawAllConnectionLines();
+
+  // A string the user just pulled: offer to recolor it right away
+  if (askColor && game.settings.get(MODULE_ID, "askYarnColor")) {
+    showYarnPalette({ sourceId: sourceDrawing.document.id, targetId: targetDrawing.document.id, autoHide: true });
+  }
 }
 
 // Closest point on segment (x1,y1)-(x2,y2) to (px,py). t is the 0..1 position along
@@ -1189,11 +1194,82 @@ function onStagePointerDownForRewire(event) {
   beginRewireDrag(hit);
 }
 
+// Hit-test for either line style. Circuit lines reuse findConnectionNearPoint(); yarn
+// strings rebuild their curve from the same pin positions and control point as
+// drawAllConnectionLines()/drawYarnLine(), sampled into short segments.
+function findAnyConnectionNearPoint(worldX, worldY, tolerance) {
+  const style = game.settings.get(MODULE_ID, "connectionLineStyle") || DEFAULT_CONNECTION_LINE_STYLE;
+  if (style === "circuit") return findConnectionNearPoint(worldX, worldY, tolerance);
+
+  const sceneScale = getEffectiveScale();
+  let best = null;
+  let bestDist = tolerance;
+  canvas.drawings.placeables.forEach(sourceDrawing => {
+    const noteData = sourceDrawing.document.flags[MODULE_ID];
+    if (!noteData?.connections?.length || !sourceDrawing._getPinPosition) return;
+    noteData.connections.forEach((conn) => {
+      const targetDrawing = canvas.drawings.get(conn.targetId);
+      if (!targetDrawing?._getPinPosition) return;
+      if (!game.user.isGM && (isBoardHidden(sourceDrawing) || isBoardHidden(targetDrawing))) return;
+      const a = sourceDrawing._getPinPosition();
+      const b = targetDrawing._getPinPosition();
+      const c = yarnControlPoint(a.x, a.y, b.x, b.y, sceneScale);
+      const pts = getQuadraticBezierPoints(a.x, a.y, c.x, c.y, b.x, b.y, 32);
+      for (let i = 1; i < pts.length; i++) {
+        const { dist } = distToSegment(worldX, worldY, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = { sourceDrawing, targetDrawing, conn };
+        }
+      }
+    });
+  });
+  return best;
+}
+
+// Right-click on a string: recolor / remove palette. The position is noted on
+// rightdown so a right-drag (Foundry pans the canvas with it) doesn't open it.
+let _rightDownAt = null;
+function onStageRightDown(event) {
+  _rightDownAt = { x: event.global.x, y: event.global.y };
+}
+function onStageRightClickForYarn(event) {
+  const start = _rightDownAt;
+  _rightDownAt = null;
+  if (!InvestigationBoardState.isActive) return;
+  if (anchorDragState || rewireDragState || pinConnectionFirstNote) return;
+  if (start && Math.hypot(event.global.x - start.x, event.global.y - start.y) > 5) return;
+
+  const worldPos = event.getLocalPosition(canvas.stage);
+  // A right-click on a note opens the note's own menu instead
+  const onNote = canvas.drawings.placeables.some(d => {
+    if (!d.document.flags[MODULE_ID]?.type || !d.visible) return false;
+    const { x, y } = d.document;
+    const { width, height } = d.document.shape;
+    return worldPos.x >= x && worldPos.x <= x + width && worldPos.y >= y && worldPos.y <= y + height;
+  });
+  if (onNote) return;
+
+  const hit = findAnyConnectionNearPoint(worldPos.x, worldPos.y, LINE_HIT_TOLERANCE * getEffectiveScale());
+  if (!hit) return;
+  event.stopPropagation();
+  const native = event.nativeEvent ?? event;
+  showYarnPalette({
+    sourceId: hit.sourceDrawing.document.id,
+    targetId: hit.conn.targetId,
+    clientX: native.clientX,
+    clientY: native.clientY,
+    allowRemove: true,
+  });
+}
+
 // canvas.stage is a fresh PIXI object every canvasReady (new scene load), so this needs
 // re-binding each time rather than once at module load — call from the canvasReady hook.
 export function bindGlobalConnectionInteractions() {
   if (!canvas?.stage) return;
   canvas.stage.on('pointerdown', onStagePointerDownForRewire);
+  canvas.stage.on('rightdown', onStageRightDown);
+  canvas.stage.on('rightclick', onStageRightClickForYarn);
 }
 
 /**
@@ -1244,7 +1320,7 @@ function onPinPointerDown(event, drawing) {
       ui.notifications.error("Cannot connect a note to itself.");
       return;
     }
-    createConnection(pinConnectionFirstNote, drawing);
+    createConnection(pinConnectionFirstNote, drawing, { askColor: true });
     resetPinConnectionState();
     return;
   }
@@ -1456,7 +1532,7 @@ async function onCanvasClick(event) {
       setTimeout(() => {
         const targetDrawing = canvas.drawings.get(newNote.id);
         if (targetDrawing) {
-          createConnection(pinConnectionFirstNote, targetDrawing);
+          createConnection(pinConnectionFirstNote, targetDrawing, { askColor: true });
           resetPinConnectionState();
         }
       }, 100);
@@ -1537,7 +1613,7 @@ function onCanvasRightClick(event) {
           setTimeout(() => {
             const targetDrawing = canvas.drawings.get(newNote.id);
             if (targetDrawing) {
-              createConnection(pinConnectionFirstNote, targetDrawing);
+              createConnection(pinConnectionFirstNote, targetDrawing, { askColor: true });
               resetPinConnectionState();
             }
           }, 100);

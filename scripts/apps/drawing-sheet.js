@@ -5,7 +5,13 @@ import {
   DEFAULT_CONNECTION_LINE_WIDTH,
   NOTE_TYPE_LABELS,
 } from '../config.js';
-import { getAvailablePinFiles, getActiveTheme, resolveInk } from '../utils/helpers.js';
+import { getAvailablePinFiles, getActiveTheme, resolveInk, sizeToFitText } from '../utils/helpers.js';
+import {
+  previewNoteTransform,
+  originalNoteTransform,
+  revertNoteTransform,
+  takePreviewUpdates,
+} from '../utils/note-size.js';
 import { collaborativeUpdate } from '../utils/socket-handler.js';
 import { applyTapeEffectToSound } from '../utils/audio-utils.js';
 import {
@@ -126,6 +132,9 @@ export class CustomDrawingSheet extends DrawingConfig {
     context.noteSize = Math.round(
       ((this.document.shape.width || baseDims.width) / baseDims.width) * 10,
     ) * 10;
+
+    context.showRotation = context.noteType !== 'pin';
+    context.noteRotation = Math.round(this.document.rotation ?? 0);
 
     // Gate sensitive fields (image paths, linked object) behind file-browse permission
     context.canViewSensitive = game.user.isGM || game.user.can('FILES_BROWSE');
@@ -290,13 +299,37 @@ export class CustomDrawingSheet extends DrawingConfig {
       });
     });
 
-    // ---- Note Size — live label ----
+    // ---- Note Size & Rotation — previewed live on the board, saved with Save ----
+    const placeable = () => canvas.drawings?.get(this.document.id);
     const sizeRange = this.element.querySelector("[name='noteSize']");
     const sizeVal = this.element.querySelector('.ib-note-size-value');
     if (sizeRange && sizeVal) {
       sizeRange.addEventListener('input', () => {
         sizeVal.textContent = `${sizeRange.value}%`;
+        const p = placeable();
+        if (!p) return;
+        const base = getNoteDimensions(this.document.flags[MODULE_ID]?.type);
+        const orig = originalNoteTransform(p);
+        const width = (base.width * parseInt(sizeRange.value)) / 100;
+        previewNoteTransform(p, { width, height: (orig.height * width) / orig.width });
       });
+    }
+    const rotRange = this.element.querySelector("[name='noteRotation']");
+    const rotVal = this.element.querySelector('.ib-note-rotation-value');
+    if (rotRange && rotVal) {
+      const setRotation = (deg) => {
+        rotRange.value = deg;
+        rotVal.textContent = `${rotRange.value}°`;
+        const p = placeable();
+        if (p) previewNoteTransform(p, { rotation: parseInt(rotRange.value) });
+      };
+      rotRange.addEventListener('input', () => setRotation(rotRange.value));
+      this.element.querySelector('.ib-random-tilt')?.addEventListener('click', () => {
+        // A slight, never-zero tilt: -8..-2 or 2..8 degrees
+        const deg = 2 + Math.floor(Math.random() * 7);
+        setRotation(Math.random() < 0.5 ? -deg : deg);
+      });
+      this.element.querySelector('.ib-reset-tilt')?.addEventListener('click', () => setRotation(0));
     }
 
     // ---- Film grain intensity — live label ----
@@ -884,19 +917,6 @@ export class CustomDrawingSheet extends DrawingConfig {
             }
           }
 
-          // Note Size slider: resize the note, keeping its current proportions
-          if (data.noteSize !== undefined && ['sticky', 'photo', 'index'].includes(noteType)) {
-            const pct = parseInt(data.noteSize);
-            const base = getNoteDimensions(noteType);
-            const curW = this.document.shape.width || base.width;
-            const curH = this.document.shape.height || base.height;
-            const newW = Math.round((base.width * pct) / 100);
-            if (pct > 0 && Math.abs(newW - curW) > 1) {
-              updates['shape.width'] = newW;
-              updates['shape.height'] = Math.round((curH * newW) / curW);
-            }
-          }
-
           if (data.tint !== undefined) {
             updates[`flags.${MODULE_ID}.tint`] = data.tint;
           }
@@ -928,6 +948,39 @@ export class CustomDrawingSheet extends DrawingConfig {
 
           if (connectionsChanged) {
             updates[`flags.${MODULE_ID}.connections`] = connections;
+          }
+
+          // Size / rotation previewed with the sliders (puts the local copy back first)
+          const p = canvas.drawings?.get(this.document.id);
+          if (p) Object.assign(updates, await takePreviewUpdates(p));
+
+          // Keep the chosen font size: when the text or font changed and no longer
+          // fits, grow the note (proportionally, up to 4x) instead of shrinking the text.
+          if (
+            ['sticky', 'photo', 'index'].includes(noteType) &&
+            game.settings.get(MODULE_ID, 'growNotesToFit')
+          ) {
+            const old = this.document.flags[MODULE_ID] || {};
+            const oldFont = old.font || game.settings.get(MODULE_ID, 'font');
+            const oldSize =
+              old.fontSize || (noteType === 'index' ? 9 : game.settings.get(MODULE_ID, 'baseFontSize'));
+            const newText = updates[`flags.${MODULE_ID}.text`] ?? old.text ?? '';
+            const newFont = updates[`flags.${MODULE_ID}.font`] || oldFont;
+            const newSize = updates[`flags.${MODULE_ID}.fontSize`] || oldSize;
+            const textChanged =
+              newText !== (old.text ?? '') || newFont !== oldFont || newSize !== oldSize;
+            if (textChanged) {
+              const w = updates['shape.width'] ?? this.document.shape.width;
+              const h = updates['shape.height'] ?? this.document.shape.height;
+              const grown = sizeToFitText(
+                noteType, newText, newFont, newSize, w, h,
+                getNoteDimensions(noteType).width * 4,
+              );
+              if (grown) {
+                updates['shape.width'] = grown.width;
+                updates['shape.height'] = grown.height;
+              }
+            }
           }
 
           // Use collaborative update to save all changes (works for all users)
@@ -978,6 +1031,9 @@ export class CustomDrawingSheet extends DrawingConfig {
 
   // Stop animation when dialog closes
   async _onClose(options) {
+    // Closed without saving: drop the size/rotation preview
+    const p = canvas.drawings?.get(this.document.id);
+    if (p?._ibTransformOrig) revertNoteTransform(p);
     if (this.previewSound) {
       this.previewSound.stop();
       this.previewSound = null;

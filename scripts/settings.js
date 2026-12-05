@@ -225,6 +225,24 @@ export const registerSettings = function() {
     onChange: () => refreshAllDrawings()
   });
 
+  game.settings.register(MODULE_ID, "growNotesToFit", {
+    name: "Grow Notes to Fit Text",
+    hint: "When you save a sticky, photo or index note whose text no longer fits at the font size you chose, the note grows (up to 4x) instead of the text shrinking.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true
+  });
+
+  game.settings.register(MODULE_ID, "askYarnColor", {
+    name: "Pick Yarn Color After Connecting",
+    hint: "Show a small color palette next to a string you have just pulled. Right-click on any string to recolor or remove it.",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true
+  });
+
   game.settings.register(MODULE_ID, "allowScaling", {
     name: "Allow Scaling",
     hint: "When enabled (and Show Selection Controls is on), the scale handle is also visible, allowing notes to be resized by dragging.",
