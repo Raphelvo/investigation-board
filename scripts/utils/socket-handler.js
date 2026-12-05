@@ -32,7 +32,7 @@ function sanitizeSocketUpdateData(updateData) {
  * @param {string} sceneId - Optional scene ID (defaults to current scene)
  * @returns {Promise<void>}
  */
-export async function collaborativeUpdate(drawingId, updateData, sceneId = null) {
+export async function collaborativeUpdate(drawingId, updateData, sceneId = null, options = {}) {
   const scene = sceneId ? game.scenes.get(sceneId) : canvas.scene;
   if (!scene) {
     console.error("Investigation Board: No scene found for collaborative update");
@@ -58,17 +58,20 @@ export async function collaborativeUpdate(drawingId, updateData, sceneId = null)
     if (drawing.fillAlpha === 0 && drawing.strokeWidth === 0) {
       updateData = { ...updateData, fillAlpha: 0.001 };
     }
-    await drawing.update(updateData);
+    await drawing.update(updateData, options);
     return;
   }
 
-  // Otherwise, request update via socket (GM will perform it)
+  // Otherwise, request update via socket (GM will perform it). No local update
+  // happens, so tell the undo history about it here.
+  if (!options.ibUndo) Hooks.callAll("investigationBoard.requestedUpdate", drawing, updateData);
   if (socket) {
     socket.emit(SOCKET_NAME, {
       action: "updateDrawing",
       sceneId: scene.id,
       drawingId: drawingId,
       updateData: updateData,
+      options: { ibUndo: !!options.ibUndo },
       requestingUser: game.user.id
     });
   } else {
@@ -174,7 +177,7 @@ export async function collaborativeCreateMany(createDataArray, options = {}, sce
 /**
  * Deletes a drawing document, using socket communication if the user doesn't have permission.
  */
-export async function collaborativeDelete(drawingId, sceneId = null) {
+export async function collaborativeDelete(drawingId, sceneId = null, options = {}) {
   const scene = sceneId ? game.scenes.get(sceneId) : canvas.scene;
   if (!scene) return;
 
@@ -183,7 +186,7 @@ export async function collaborativeDelete(drawingId, sceneId = null) {
 
   // If user is GM or has owner permission, delete directly
   if (game.user.isGM || drawing.testUserPermission(game.user, "OWNER")) {
-    await drawing.delete({ ibDelete: true });
+    await drawing.delete({ ...options, ibDelete: true });
     return;
   }
 
@@ -193,6 +196,7 @@ export async function collaborativeDelete(drawingId, sceneId = null) {
       action: "deleteDrawing",
       sceneId: scene.id,
       drawingId: drawingId,
+      options: { ibUndo: !!options.ibUndo },
       requestingUser: game.user.id
     });
   }
@@ -426,7 +430,8 @@ export function handleSocketMessage(data) {
     if (drawing.fillAlpha === 0 && drawing.strokeWidth === 0 && !("fillAlpha" in updateData)) {
       updateData.fillAlpha = 0.001;
     }
-    drawing.update(updateData);
+    // ibProxyFor: done for a player — their client keeps it in their undo history
+    drawing.update(updateData, { ibProxyFor: data.requestingUser, ibUndo: !!data.options?.ibUndo });
   }
 
   if (data.action === "deleteDrawing") {
@@ -442,7 +447,7 @@ export function handleSocketMessage(data) {
       return;
     }
 
-    drawing.delete({ ibDelete: true });
+    drawing.delete({ ibDelete: true, ibProxyFor: data.requestingUser, ibUndo: !!data.options?.ibUndo });
   }
 }
 

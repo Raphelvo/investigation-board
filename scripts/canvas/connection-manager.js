@@ -2,6 +2,7 @@ import { MODULE_ID, DEFAULT_CONNECTION_LINE_WIDTH, DEFAULT_CONNECTION_LINE_STYLE
 import { InvestigationBoardState } from "../state.js";
 import { showYarnPalette } from "../apps/yarn-palette.js";
 import { isFocusDimmed, isConnectionDimmed, DIM_ALPHA } from "./focus.js";
+import { showCreateMenu, onStagePointerDownForQuickCreate } from "./quick-create.js";
 import { collaborativeUpdate } from "../utils/socket-handler.js";
 import { getEffectiveScale } from "../utils/helpers.js";
 import { isVeiledAt } from "../utils/revelation.js";
@@ -1444,9 +1445,14 @@ function onStageRightClickForYarn(event) {
   if (onNote) return;
 
   const hit = findAnyConnectionNearPoint(worldPos.x, worldPos.y, LINE_HIT_TOLERANCE * getEffectiveScale());
-  if (!hit) return;
-  event.stopPropagation();
   const native = event.nativeEvent ?? event;
+  if (!hit) {
+    // Empty spot: offer to create a note right here
+    event.stopPropagation();
+    showCreateMenu(native.clientX, native.clientY, worldPos);
+    return;
+  }
+  event.stopPropagation();
   showYarnPalette({
     sourceId: hit.sourceDrawing.document.id,
     targetId: hit.conn.targetId,
@@ -1463,6 +1469,10 @@ export function bindGlobalConnectionInteractions() {
   canvas.stage.on('pointerdown', onStagePointerDownForRewire);
   canvas.stage.on('rightdown', onStageRightDown);
   canvas.stage.on('rightclick', onStageRightClickForYarn);
+  // Double-click on an empty spot: new sticky note there
+  canvas.stage.on('pointerdown', (event) => onStagePointerDownForQuickCreate(
+    event, () => !anchorDragState && !rewireDragState && !pinConnectionFirstNote,
+  ));
 }
 
 /**

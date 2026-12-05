@@ -2,7 +2,7 @@
 >
 > [![Tests](https://github.com/Raphelvo/investigation-board/actions/workflows/test.yml/badge.svg)](https://github.com/Raphelvo/investigation-board/actions/workflows/test.yml) ![Version](https://img.shields.io/github/v/release/Raphelvo/investigation-board?label=fork)
 >
-> Ce fork ajoute au module original : notes redimensionnables et orientables (curseurs, Alt + molette), texte qui tient sur la note, fils avec scotch, flèche et hypothèse bicolore, mode focus, zones, frise chronologique et tampons sur toutes les notes.
+> Ce fork ajoute au module original : création d'une note d'un double-clic ou d'un clic droit, annulation (Ctrl + Z), aide intégrée, notes redimensionnables et orientables (curseurs, Alt + molette), texte qui tient sur la note, fils avec scotch, flèche et hypothèse bicolore, mode focus, zones, frise chronologique et tampons sur toutes les notes.
 >
 > **Installation** (URL du manifeste) :
 > ```

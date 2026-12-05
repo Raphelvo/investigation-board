@@ -3433,3 +3433,68 @@ input.ib-case-group-name {
   border: none;
   cursor: pointer;
 }
+
+/* Quick create menu (right-click on an empty spot) */
+.ib-create-menu .ib-create-menu-title {
+  padding: 4px 10px 2px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+}
+
+/* Board help panel */
+#ib-board-help {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10003;
+  width: min(620px, 92vw);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  color: #eee;
+  background: rgba(20, 20, 24, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+#ib-board-help header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: bold;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+#ib-board-help .ib-help-close {
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  padding: 0;
+  color: #eee;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+#ib-board-help .ib-help-body {
+  overflow-y: auto;
+  padding: 6px 14px 14px;
+}
+#ib-board-help h3 {
+  margin: 12px 0 4px;
+  color: #efe3b0;
+  font-size: 13px;
+  border: none;
+}
+#ib-board-help table { width: 100%; border-collapse: collapse; }
+#ib-board-help th {
+  width: 45%;
+  padding: 3px 10px 3px 0;
+  text-align: left;
+  font-weight: 600;
+  vertical-align: top;
+}
+#ib-board-help td { padding: 3px 0; opacity: 0.85; }

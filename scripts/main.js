@@ -1,4 +1,7 @@
 import { MODULE_ID, SOCKET_NAME, MODULE_FONTS } from "./config.js";
+// Its document hooks register at import, so before the ones in main.js's body (see history.js)
+import { undo, undoCount } from "./utils/history.js";
+import { toggleHelp, maybeShowHelpHint } from "./apps/board-help.js";
 import { InvestigationBoardState } from "./state.js";
 import { registerSettings } from "./settings.js";
 import { CustomDrawing } from "./canvas/custom-drawing.js";
@@ -79,6 +82,7 @@ function activateInvestigationBoardMode() {
   }
 
   InvestigationBoardState.isActive = true;
+  maybeShowHelpHint();
 
   // Filter visible placeables using helper function
   refreshDrawingsInteractivity();
@@ -206,6 +210,22 @@ Hooks.on("getSceneControlButtons", (controls) => {
       title: "Create Handout Note",
       icon: "fas fa-file-image",
       onChange: () => createNote("handout"),
+      button: true
+    };
+
+    controls.drawings.tools.undoBoard = {
+      name: "undoBoard",
+      title: "Undo (Ctrl+Z)",
+      icon: "fas fa-rotate-left",
+      onChange: () => { undo(); },
+      button: true
+    };
+
+    controls.drawings.tools.boardHelp = {
+      name: "boardHelp",
+      title: "How to use the board",
+      icon: "fas fa-circle-question",
+      onChange: () => toggleHelp(),
       button: true
     };
 
@@ -398,6 +418,25 @@ Hooks.once("init", () => {
   // Configurable keybinding to cancel an in-progress yarn connection.
   // Returns false when not in connection mode so Foundry's default Escape behaviour
   // (close dialogs, deselect tokens, etc.) still fires normally.
+  // Undo your own board changes (before core's Ctrl+Z, which can't undo players' changes)
+  game.keybindings.register(MODULE_ID, "undoBoard", {
+    name: "Undo Board Change",
+    hint: "Undo your last change to the notes of this scene (create, move, edit, delete...).",
+    editable: [{ key: "KeyZ", modifiers: ["Control"] }],
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => {
+      if (!InvestigationBoardState.isActive || !undoCount()) return false;
+      undo();
+      return true;
+    },
+  });
+  game.keybindings.register(MODULE_ID, "boardHelp", {
+    name: "Board Help",
+    hint: "Show every gesture and shortcut of the investigation board.",
+    editable: [{ key: "KeyH", modifiers: ["Shift"] }],
+    onDown: () => InvestigationBoardState.isActive && toggleHelp(),
+  });
+
   // Focus mode: F on the note under the cursor (again to leave); Escape leaves too
   game.keybindings.register(MODULE_ID, "toggleFocus", {
     name: "Focus Note",

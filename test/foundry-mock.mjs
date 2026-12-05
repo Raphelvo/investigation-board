@@ -104,6 +104,7 @@ class DisplayObject {
   removeChildren() { const c = this.children; this.children = []; return c; }
   addChildAt(c) { return this.addChild(c); }
   getLocalPosition() { return { x: 0, y: 0 }; }
+  getBounds() { return { x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }; }
   // Graphics drawing calls are recorded, not rendered
   clear() { this.calls = []; return this; }
   lineStyle(...a) { (this.calls ??= []).push(["lineStyle", ...a]); return this; }
@@ -155,6 +156,7 @@ globalThis.PIXI = new Proxy({
 const clone = (x) => (x === undefined ? x : structuredClone(x));
 function mergeInto(target, source) {
   for (const [k, v] of Object.entries(source)) {
+    if (k.startsWith("-=")) { delete target[k.slice(2)]; continue; }   // Foundry deletion key
     if (k.includes(".")) {
       const [head, ...rest] = k.split(".");
       target[head] ??= {};
@@ -169,7 +171,13 @@ function mergeInto(target, source) {
 }
 
 let nextId = 1;
-/** Minimal DrawingDocument: data fields, updateSource(), update() recording calls. */
+const DOC_FIELDS = ["_id", "x", "y", "rotation", "sort", "hidden", "locked", "shape", "flags", "name", "fillAlpha", "fillColor", "type"];
+
+/**
+ * Minimal DrawingDocument: data fields, updateSource(), and create / update / delete
+ * that run Foundry's document hooks (pre-hooks can cancel by returning false).
+ * Updates are also recorded in `doc.updates`, with their options in `doc.updateOptions`.
+ */
 export class MockDrawingDocument {
   constructor(data = {}) {
     Object.assign(this, mergeInto({
@@ -177,12 +185,30 @@ export class MockDrawingDocument {
       shape: { type: "r", width: 200, height: 200 }, flags: {},
     }, data));
     this.updates = [];
+    this.updateOptions = [];
   }
   get id() { return this._id; }
+  get parent() { return globalThis.canvas?.scene; }
+  toObject() {
+    const out = {};
+    for (const k of DOC_FIELDS) if (this[k] !== undefined) out[k] = clone(this[k]);
+    return out;
+  }
   updateSource(changes) { mergeInto(this, changes); return changes; }
-  async update(changes) {
+  async update(changes, options = {}) {
+    if (Hooks.call("preUpdateDrawing", this, changes, options, game.user.id) === false) return undefined;
     this.updates.push(clone(changes));
+    this.updateOptions.push(options);
     mergeInto(this, changes);
+    await Hooks.callAll("updateDrawing", this, changes, options, game.user.id);
+    return this;
+  }
+  async delete(options = {}) {
+    if (Hooks.call("preDeleteDrawing", this, options, game.user.id) === false) return undefined;
+    const placeables = globalThis.canvas.drawings.placeables;
+    const i = placeables.findIndex((p) => p.document === this);
+    if (i >= 0) placeables.splice(i, 1);
+    await Hooks.callAll("deleteDrawing", this, options, game.user.id);
     return this;
   }
   testUserPermission() { return true; }
@@ -290,7 +316,27 @@ export function resetCanvas() {
       return typeof v === "function" ? v.bind(target) : v;
     },
   });
-  const scene = { id: "s1", name: "Board", width: 3070, height: 2000, drawings, regions: new Collection(), flags: {}, getFlag: () => undefined };
+  const scene = {
+    id: "s1", name: "Board", width: 3070, height: 2000, drawings, regions: new Collection(), flags: {},
+    getFlag: () => undefined,
+    canUserModify: () => game.user.isGM,
+    /** Creates documents and their placeables (real CustomDrawing when configured). */
+    async createEmbeddedDocuments(type, dataArray, options = {}) {
+      const created = [];
+      for (const data of dataArray) {
+        const d = { ...data };
+        if (!options.keepId) delete d._id;
+        if (Hooks.call("preCreateDrawing", { ...d, flags: d.flags }, d, options, game.user.id) === false) continue;
+        const doc = new MockDrawingDocument(d);
+        const Cls = globalThis.CONFIG?.Drawing?.objectClass ?? Drawing;
+        placeables.push(new Cls(doc));
+        created.push(doc);
+        await Hooks.callAll("createDrawing", doc, options, game.user.id);
+      }
+      this.created = (this.created ?? []).concat(created);
+      return created;
+    },
+  };
   game.scenes.clear();
   game.scenes.set(scene.id, scene);
   globalThis.canvas = {
@@ -316,6 +362,7 @@ resetCanvas();
 globalThis.ui = new Proxy({ notifications: { info() {}, warn() {}, error() {} } }, { get: (t, p) => (p in t ? t[p] : (t[p] = stub(`ui.${String(p)}`))) });
 globalThis.CONFIG = new Proxy({ Drawing: {}, TextEditor: { enrichers: [] }, Canvas: { sceneTransitions: {} } }, { get: (t, p) => (p in t ? t[p] : (t[p] = {})) });
 globalThis.CONST = {
+  KEYBINDING_PRECEDENCE: { PRIORITY: 0, NORMAL: 1, DEFERRED: 2 },
   DOCUMENT_OWNERSHIP_LEVELS: { INHERIT: -1, NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 },
   USER_ROLES: { NONE: 0, PLAYER: 1, TRUSTED: 2, ASSISTANT: 3, GAMEMASTER: 4 },
   USER_PERMISSIONS: new Proxy({}, { get: (t, p) => ({ label: String(p), defaultRole: 1 }) }),

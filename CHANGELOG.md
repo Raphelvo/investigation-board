@@ -2,6 +2,14 @@
 
 Les versions précédentes sont celles du module original : voir ses [releases](https://github.com/mordachai/investigation-board/releases).
 
+## 5.17.0
+
+- Double-clic sur un endroit vide du tableau : nouveau post-it à cet endroit.
+- Clic droit sur un endroit vide : menu pour créer n'importe quel type de note à cet endroit.
+- Annuler avec Ctrl + Z ou le bouton ↶ : notes créées, déplacées, redimensionnées, tournées, modifiées ou supprimées, fils. Marche aussi pour les joueurs.
+- Aide intégrée : bouton ? et Maj + H.
+- 96 tests.
+
 ## 5.16.0
 
 - **Correctif** : les fils style laine ne s'affichaient plus depuis la 5.15.0.

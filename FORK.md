@@ -21,6 +21,12 @@ Version de Foundry requise : v14.
 
 ## Ce que le fork ajoute
 
+### Facile à prendre en main
+
+- **Créer là où on clique** : double-clic sur un endroit vide du tableau → un post-it apparaît à cet endroit. Clic droit sur un endroit vide → un petit menu pour choisir le type de note (post-it, photo, fiche, frise, document image, média, punaise), créée à cet endroit.
+- **Annuler** : **Ctrl + Z** ou le bouton ↶ de la barre d'outils annule ta dernière modification sur la scène : note créée, déplacée, agrandie, tournée, modifiée, supprimée, fil ajouté ou recoloré. Chacun annule ses propres modifications, joueurs compris. Une note supprimée revient avec ses fils.
+- **Aide intégrée** : le bouton **?** de la barre d'outils (ou **Maj + H**) affiche tous les gestes et raccourcis. Un message l'indique la première fois qu'on ouvre le tableau.
+
 ### Taille, rotation et texte des notes
 
 - **Taille** : curseur « Note Size » (de 50 % à 400 %) dans la fenêtre d'édition des post-its, photos, fiches et frises. La note change de taille sur le tableau pendant que tu déplaces le curseur. Si tu fermes la fenêtre sans enregistrer, elle reprend sa taille.
@@ -65,6 +71,10 @@ Version de Foundry requise : v14.
 
 | Action | Raccourci |
 |---|---|
+| Nouveau post-it à cet endroit | Double-clic sur un endroit vide |
+| Choisir le type de note à créer | Clic droit sur un endroit vide |
+| Annuler la dernière modification | Ctrl + Z (ou bouton ↶) |
+| Aide (tous les gestes) | Maj + H (ou bouton ?) |
 | Agrandir / réduire une note | Alt + molette au-dessus de la note |
 | Tourner une note | Alt + Maj + molette |
 | Focus sur une note / en sortir | F au-dessus de la note |
@@ -73,7 +83,7 @@ Version de Foundry requise : v14.
 | Couleur, scotch, flèche, hypothèse d'un fil | Clic droit sur le fil |
 | Valider le texte du scotch | Entrée |
 
-Les touches F et Échap se changent dans **Configurer les contrôles** de Foundry.
+Les touches (F, Échap, Ctrl + Z, Maj + H) se changent dans **Configurer les contrôles** de Foundry.
 
 ## Réglages ajoutés
 

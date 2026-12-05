@@ -243,6 +243,14 @@ export const registerSettings = function() {
     default: true
   });
 
+  game.settings.register(MODULE_ID, "helpHintShown", {
+    name: "Help hint shown",
+    scope: "client",
+    config: false,
+    type: Boolean,
+    default: false
+  });
+
   game.settings.register(MODULE_ID, "allowScaling", {
     name: "Allow Scaling",
     hint: "When enabled (and Show Selection Controls is on), the scale handle is also visible, allowing notes to be resized by dragging.",
