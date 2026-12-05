@@ -8,6 +8,9 @@ import { VideoPlayer } from "../apps/video-player.js";
 import { isFocusDimmed, getFocus, setFocus, clearFocus, DIM_ALPHA } from "./focus.js";
 import { drawAllConnectionLines, beginConnectionFrom, resetPinConnectionState, updateIncomingConnections, isBoardHidden, isInheritedHidden, isUnderVeil } from "./connection-manager.js";
 import { t } from "../utils/i18n.js";
+import { isLockedForMe } from "../utils/board-lock.js";
+import { canBeFrame, isFrame, setFrame, startFrameDrag, endFrameDrag } from "./frames.js";
+import { snapDragPreview, applySnappedPositions, clearGuides, alignTargets, arrangeNotes, ALIGN_MODES, DISTRIBUTE_MODES } from "./align.js";
 
 // v13 namespaced imports
 const Drawing = foundry.canvas.placeables.Drawing;
@@ -90,8 +93,8 @@ export class CustomDrawing extends Drawing {
     // Check if this is an investigation board note
     const noteData = this.document.flags?.[MODULE_ID];
     if (noteData?.type) {
-      // Allow all users to control investigation board notes
-      return true;
+      // Allow all users to control investigation board notes (not on a locked board)
+      return !isLockedForMe(this.document.parent);
     }
     // Fall back to default behavior for regular drawings
     return super._canControl(user, event);
@@ -105,8 +108,8 @@ export class CustomDrawing extends Drawing {
     // Check if this is an investigation board note
     const noteData = this.document.flags?.[MODULE_ID];
     if (noteData?.type) {
-      // Allow all users to drag investigation board notes (unless locked)
-      return !this.document.locked;
+      // Allow all users to drag investigation board notes (unless locked, note or board)
+      return !this.document.locked && !isLockedForMe(this.document.parent);
     }
     // Fall back to default behavior for regular drawings
     return super._canDrag(user, event);
@@ -305,6 +308,83 @@ export class CustomDrawing extends Drawing {
   }
 
   /**
+   * Checklist notes: a click on a box ticks or unticks that line. Anything else selects
+   * the note as usual.
+   */
+  _onClickLeft(event) {
+    const noteData = this.document.flags?.[MODULE_ID];
+    if (noteData?.type === "checklist" && InvestigationBoardState.isActive) {
+      const line = this._checklistLineAt(event);
+      if (line !== null) {
+        event.stopPropagation?.();
+        this.toggleChecklistLine(line);
+        return;
+      }
+    }
+    return super._onClickLeft(event);
+  }
+
+  /** The text line index of the checklist box under the pointer, or null. */
+  _checklistLineAt(event) {
+    const rows = this._ibChecklistRows;
+    if (!rows?.length) return null;
+    const p = event?.getLocalPosition?.(canvas.stage)
+      ?? event?.interactionData?.origin
+      ?? (event?.global ? canvas.stage?.toLocal?.(event.global) ?? event.global : null);
+    if (!p) return null;
+    const { x, y, rotation } = this.document;
+    const { width: w, height: h } = this.document.shape;
+    const a = -(rotation ?? 0) * Math.PI / 180;
+    const dx = p.x - (x + w / 2), dy = p.y - (y + h / 2);
+    const lx = dx * Math.cos(a) - dy * Math.sin(a) + w / 2;
+    const ly = dx * Math.sin(a) + dy * Math.cos(a) + h / 2;
+    const row = rows.find(r => ly >= r.y0 && ly <= r.y1 && lx >= r.x0 && lx <= r.x1);
+    return row ? row.line : null;
+  }
+
+  /** Tick or untick one line of a checklist (by its index in the text). */
+  toggleChecklistLine(line) {
+    const text = this.document.flags?.[MODULE_ID]?.text ?? "";
+    const next = toggleChecklistText(text, line);
+    if (next === text) return null;
+    return collaborativeUpdate(this.document.id, { [`flags.${MODULE_ID}.text`]: next });
+  }
+
+  // Dragging: a frame takes the notes lying on it along; every drag snaps to neighbours.
+  _onDragLeftStart(event) {
+    if (this.document.flags?.[MODULE_ID]?.type) startFrameDrag(this, event);
+    return super._onDragLeftStart(event);
+  }
+
+  _onDragLeftMove(event) {
+    const result = super._onDragLeftMove(event);
+    if (this.document.flags?.[MODULE_ID]?.type) snapDragPreview(this, event);
+    return result;
+  }
+
+  _prepareDragLeftDropUpdates(event) {
+    const updates = super._prepareDragLeftDropUpdates?.(event);
+    return this.document.flags?.[MODULE_ID]?.type ? applySnappedPositions(updates, event) : updates;
+  }
+
+  _onDragLeftDrop(event) {
+    const result = super._onDragLeftDrop(event);
+    if (!this.document.flags?.[MODULE_ID]?.type) return result;
+    clearGuides();
+    Promise.resolve(result).finally(() => endFrameDrag(this));
+    return result;
+  }
+
+  _onDragLeftCancel(event) {
+    const result = super._onDragLeftCancel(event);
+    if (this.document.flags?.[MODULE_ID]?.type) {
+      clearGuides();
+      endFrameDrag(this);
+    }
+    return result;
+  }
+
+  /**
    * Explicit override for single right-click.
    */
   _onClickRight(event) {
@@ -335,6 +415,7 @@ export class CustomDrawing extends Drawing {
   async _showContextMenu(event) {
     const noteData = this.document.flags?.[MODULE_ID];
     if (!noteData) return;
+    if (isLockedForMe(this.document.parent)) return;   // locked board: players only look
 
     // Extract screen coordinates — handle both Foundry-wrapped events (interactionData.originalEvent)
     // and raw PIXI FederatedPointerEvents from pin sprite listeners (nativeEvent).
@@ -814,6 +895,56 @@ export class CustomDrawing extends Drawing {
       menu.appendChild(opt);
     }
 
+    // Frame: carries the notes lying on it when it moves
+    if (canBeFrame(this.document)) {
+      const on = isFrame(this.document);
+      const frameToggle = document.createElement('div');
+      frameToggle.innerHTML = `<i class="fas ${on ? "fa-square-check" : "fa-vector-square"}"></i> ${t(on ? "IB.Menu.FrameOff" : "IB.Menu.FrameOn")}`;
+      frameToggle.classList.add('ib-context-menu-item', 'ib-frame-toggle');
+      frameToggle.onclick = (e) => {
+        e.stopPropagation();
+        menu.remove();
+        setFrame(this.document, !on);
+      };
+      menu.appendChild(frameToggle);
+    }
+
+    // Align / Distribute: two selected notes or more, this one among them
+    const alignSet = alignTargets(this);
+    if (alignSet.length) {
+      const alignItem = document.createElement('div');
+      alignItem.classList.add('ib-context-menu-item', 'ib-has-submenu', 'ib-align-menu');
+      alignItem.innerHTML = `<i class="fas fa-align-center"></i><span style="flex:1">${t("IB.Menu.Align", { n: alignSet.length })}</span><i class="fas fa-caret-right"></i>`;
+      const sub = document.createElement('div');
+      sub.classList.add('ib-submenu');
+      const ICONS = {
+        left: "fa-align-left", hcenter: "fa-align-center", right: "fa-align-right",
+        top: "fa-arrow-up-long", vmiddle: "fa-grip-lines", bottom: "fa-arrow-down-long",
+        hspace: "fa-arrows-left-right", vspace: "fa-arrows-up-down",
+      };
+      const modes = alignSet.length >= 3 ? [...ALIGN_MODES, null, ...DISTRIBUTE_MODES] : ALIGN_MODES;
+      for (const mode of modes) {
+        if (!mode) {
+          const sep = document.createElement('div');
+          sep.classList.add('ib-context-separator');
+          sub.appendChild(sep);
+          continue;
+        }
+        const item = document.createElement('div');
+        item.classList.add('ib-context-menu-item');
+        item.dataset.mode = mode;
+        item.innerHTML = `<i class="fas ${ICONS[mode]}"></i> ${t(`IB.Align.${mode}`)}`;
+        item.onclick = (e) => {
+          e.stopPropagation();
+          menu.remove();
+          arrangeNotes(alignSet, mode);
+        };
+        sub.appendChild(item);
+      }
+      alignItem.appendChild(sub);
+      menu.appendChild(alignItem);
+    }
+
     if (game.user.isGM) {
       const isHidden = this.document.hidden;
       const toggleVisOption = document.createElement('div');
@@ -882,7 +1013,7 @@ export class CustomDrawing extends Drawing {
       menu.appendChild(frameOption);
     }
 
-    const STAMPABLE_TYPES = ["photo", "document", "index", "handout", "sticky", "media", "timeline"];
+    const STAMPABLE_TYPES = ["photo", "document", "index", "handout", "sticky", "media", "timeline", "checklist"];
     if (STAMPABLE_TYPES.includes(noteData.type)) {
       const stampItem = document.createElement('div');
       stampItem.classList.add('ib-context-menu-item', 'ib-has-submenu');
@@ -1072,7 +1203,7 @@ export class CustomDrawing extends Drawing {
   }
 
   async _loadStampTexture(noteData) {
-    const STAMPABLE_TYPES = ["photo", "document", "index", "handout", "sticky", "media", "timeline"];
+    const STAMPABLE_TYPES = ["photo", "document", "index", "handout", "sticky", "media", "timeline", "checklist"];
     const stamp = noteData.stamp;
 
     if (!STAMPABLE_TYPES.includes(noteData.type) || !stamp?.key) {
@@ -1153,7 +1284,7 @@ export class CustomDrawing extends Drawing {
     // sprites from scratch: each layout reuses whatever sprites it finds, so leftovers
     // would keep the old layout's shadow and stacking (a polaroid drawn over its photo).
     if (this._ibLayoutType && this._ibLayoutType !== noteData.type) {
-      for (const key of ["bgShadow", "bgSprite", "photoImageSprite", "photoMask", "noteText", "stampSprite", "timelineGfx"]) {
+      for (const key of ["bgShadow", "bgSprite", "photoImageSprite", "photoMask", "noteText", "stampSprite", "timelineGfx", "checklistGfx"]) {
         const sprite = this[key];
         if (!sprite) continue;
         sprite.parent?.removeChild(sprite);
@@ -1179,6 +1310,11 @@ export class CustomDrawing extends Drawing {
 
     if (noteData.type === "timeline") {
       await this._drawTimeline(noteData);
+      return;
+    }
+
+    if (noteData.type === "checklist") {
+      await this._drawChecklist(noteData);
       return;
     }
 
@@ -1849,6 +1985,107 @@ export class CustomDrawing extends Drawing {
     await this._loadStampTexture(noteData);
   }
 
+  /**
+   * Checklist note: a lined notepad page, one box per line of text ("[x]" = ticked:
+   * box checked, line struck through), "# Title" lines as headings. The boxes' areas
+   * are kept in _ibChecklistRows (note-local, unrotated) for the click test.
+   */
+  async _drawChecklist(noteData) {
+    for (const key of ["bgShadow", "bgSprite", "photoImageSprite", "photoMask", "noteText"]) {
+      const sprite = this[key];
+      if (!sprite) continue;
+      sprite.parent?.removeChild(sprite);
+      if (!sprite.destroyed) sprite.destroy();
+      this[key] = null;
+    }
+    if (!this.checklistGfx || this.checklistGfx.destroyed) {
+      this.checklistGfx = new PIXI.Container();
+      this.shape.addChild(this.checklistGfx);
+    }
+    for (const child of this.checklistGfx.removeChildren()) child.destroy?.({ children: true });
+
+    const w = this.document.shape.width || 320;
+    const h = this.document.shape.height || 400;
+    const ink = resolveInk(noteData.textColor);
+    const inkNum = typeof ink === "string" ? parseInt(ink.replace("#", ""), 16) : Number(ink) || 0;
+    const paper = parseInt(String(noteData.tint || "#fdf6d8").replace("#", ""), 16);
+    const k = w / 320;
+    const font = noteData.font || game.settings.get(MODULE_ID, "font");
+    const items = checklistItems(noteData.text);
+
+    const g = new PIXI.Graphics();
+    g.beginFill(0x000000, 0.18); g.drawRect(6, 6, w, h); g.endFill();
+    g.beginFill(paper, 1); g.drawRect(0, 0, w, h); g.endFill();
+    // Ruled lines and the red margin
+    const rule = 28 * k;
+    g.lineStyle(Math.max(1, k), 0x8fb4d9, 0.45);
+    for (let ry = rule * 1.6; ry < h - 4; ry += rule) { g.moveTo(0, ry); g.lineTo(w, ry); }
+    g.lineStyle(Math.max(1.5, 1.5 * k), 0xd9534f, 0.6);
+    g.moveTo(34 * k, 0); g.lineTo(34 * k, h);
+    this.checklistGfx.addChild(g);
+
+    // Layout, shrinking the text until it fits (down to half size)
+    const Metrics = PIXI.CanvasTextMetrics ?? PIXI.TextMetrics;
+    const left = 44 * k, right = w - 14 * k, top = 18 * k, bottom = h - 14 * k;
+    const layout = (scale) => {
+      const size = (noteData.fontSize || 16) * k * scale;
+      const box = size * 0.95;
+      const textX = left + box + size * 0.5;
+      let y = top;
+      const rows = [];
+      for (const item of items) {
+        const style = new PIXI.TextStyle({
+          fontFamily: font, fontSize: item.heading ? size * 1.15 : size, fill: ink,
+          fontWeight: item.heading ? "bold" : "normal",
+          wordWrap: true, wordWrapWidth: Math.max(item.heading ? right - left : right - textX, 20),
+          lineHeight: (item.heading ? size * 1.15 : size) * 1.3,
+        });
+        const m = Metrics.measureText(item.text || " ", style);
+        const lines = Math.max(1, m.lines?.length ?? 1);
+        const height = Math.max(m.height ?? 0, lines * style.lineHeight);
+        rows.push({ item, style, y, height, lines, box, textX, size });
+        y += height + size * 0.45;
+      }
+      return { rows, end: y };
+    };
+    let scale = 1, plan = layout(1);
+    while (plan.end > bottom && scale > 0.5) { scale -= 0.08; plan = layout(scale); }
+
+    this._ibChecklistRows = [];
+    for (const r of plan.rows) {
+      const { item, style, y, box, textX, size } = r;
+      const text = new PIXI.Text(item.text, style);
+      text.position.set(item.heading ? left : textX, y);
+      if (item.done) text.alpha = 0.55;
+      this.checklistGfx.addChild(text);
+      if (item.heading) continue;
+      const by = y + (style.lineHeight - box) / 2;
+      g.lineStyle(Math.max(1.5, size * 0.1), inkNum, 0.9);
+      g.beginFill(0xffffff, 0.35);
+      g.drawRect(left, by, box, box);
+      g.endFill();
+      if (item.done) {
+        g.lineStyle(Math.max(2, size * 0.16), inkNum, 1);
+        g.moveTo(left + box * 0.18, by + box * 0.52);
+        g.lineTo(left + box * 0.42, by + box * 0.78);
+        g.lineTo(left + box * 0.86, by + box * 0.2);
+        // Strike through every wrapped row of the line
+        g.lineStyle(Math.max(1.5, size * 0.09), inkNum, 0.7);
+        const textW = Math.min(right - textX, text.width || right - textX);
+        for (let i = 0; i < r.lines; i++) {
+          const sy = y + style.lineHeight * (i + 0.55);
+          g.moveTo(textX - size * 0.1, sy);
+          g.lineTo(textX + textW + size * 0.1, sy);
+        }
+      }
+      const pad = size * 0.35;
+      this._ibChecklistRows.push({ line: item.line, x0: left - pad, x1: left + box + pad, y0: by - pad, y1: by + box + pad });
+    }
+
+    await this._loadPinTexture(noteData);
+    await this._loadStampTexture(noteData);
+  }
+
   _getPinPosition(x = this.document.x, y = this.document.y) {
     const noteData = this.document.flags[MODULE_ID];
     if (!noteData) return { x, y };
@@ -1986,4 +2223,31 @@ export function isVideoMedia(noteData) {
 /** The ticks of a timeline note: one per non-empty line of its text. */
 export function timelineEntries(text) {
   return String(text ?? "").split("\n").map(l => l.trim()).filter(Boolean);
+}
+
+// ---------------------------------------------------------------------------
+// Checklist text: one item per line. "[x] text" = ticked, "[ ] text" or plain text =
+// not ticked, "# text" = a heading. Ticking rewrites only that line's prefix.
+// ---------------------------------------------------------------------------
+const CHECK_PREFIX = /^\s*\[( |x|X)?\]\s*/;
+
+export function checklistItems(text) {
+  return String(text ?? "").split("\n").map((raw, line) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith("#")) return { line, heading: true, done: false, text: trimmed.replace(/^#+\s*/, "") };
+    const m = CHECK_PREFIX.exec(raw);
+    return { line, heading: false, done: !!m && /x/i.test(m[1] ?? ""), text: m ? raw.slice(m[0].length).trim() : trimmed };
+  }).filter(Boolean);
+}
+
+export function toggleChecklistText(text, line) {
+  const lines = String(text ?? "").split("\n");
+  const raw = lines[line];
+  if (raw === undefined || !raw.trim() || raw.trim().startsWith("#")) return text;
+  const m = CHECK_PREFIX.exec(raw);
+  const done = !!m && /x/i.test(m[1] ?? "");
+  const body = m ? raw.slice(m[0].length) : raw.trim();
+  lines[line] = `${done ? "[ ]" : "[x]"} ${body}`;
+  return lines.join("\n");
 }

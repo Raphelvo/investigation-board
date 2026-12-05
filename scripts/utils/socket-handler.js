@@ -1,3 +1,4 @@
+import { isBoardLocked, refuseIfLocked } from "./board-lock.js";
 import { MODULE_ID, SOCKET_NAME } from "../config.js";
 import { applyTapeEffectToSound } from "./audio-utils.js";
 
@@ -38,6 +39,7 @@ export async function collaborativeUpdate(drawingId, updateData, sceneId = null,
     console.error("Investigation Board: No scene found for collaborative update");
     return;
   }
+  if (refuseIfLocked(scene)) return;
 
   const drawing = scene.drawings.get(drawingId);
   if (!drawing) {
@@ -89,6 +91,7 @@ export async function collaborativeUpdate(drawingId, updateData, sceneId = null,
 export async function collaborativeCreate(createData, options = {}, sceneId = null) {
   const scene = sceneId ? game.scenes.get(sceneId) : canvas.scene;
   if (!scene) return [];
+  if (refuseIfLocked(scene)) return [];
 
   // Inject flag to identify this as a tool-initiated creation
   const createOptions = { ...options, ibCreation: true };
@@ -137,6 +140,7 @@ export async function collaborativeCreate(createData, options = {}, sceneId = nu
 export async function collaborativeCreateMany(createDataArray, options = {}, sceneId = null) {
   const scene = sceneId ? game.scenes.get(sceneId) : canvas.scene;
   if (!scene) return [];
+  if (refuseIfLocked(scene)) return [];
 
   // Inject flag to identify this as a tool-initiated creation
   const createOptions = { ...options, ibCreation: true };
@@ -180,6 +184,7 @@ export async function collaborativeCreateMany(createDataArray, options = {}, sce
 export async function collaborativeDelete(drawingId, sceneId = null, options = {}) {
   const scene = sceneId ? game.scenes.get(sceneId) : canvas.scene;
   if (!scene) return;
+  if (refuseIfLocked(scene)) return;
 
   const drawing = scene.drawings.get(drawingId);
   if (!drawing) return;
@@ -345,6 +350,17 @@ export function handleSocketMessage(data) {
 
   // Admin actions - only GM processes socket requests
   if (!game.user.isGM) return;
+
+  // A locked board refuses every change a player asks for (the GM's own clients never
+  // send these requests: they write directly).
+  if (["createDrawing", "createManyDrawings", "updateDrawing", "deleteDrawing"].includes(data.action)
+      && isBoardLocked(game.scenes.get(data.sceneId))) {
+    console.warn(`Investigation Board: Rejected ${data.action} socket request - the board is locked`);
+    if (data.requestId) {
+      socket.emit(SOCKET_NAME, { action: "drawingCreated", requestId: data.requestId, requestingUser: data.requestingUser, created: [] });
+    }
+    return;
+  }
 
   if (data.action === "createDrawing") {
     const scene = game.scenes.get(data.sceneId);

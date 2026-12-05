@@ -19,6 +19,17 @@ export const HELP_SECTIONS = [
     ["IB.Help.RightClick", "IB.Help.NoteMenu"],
     ["IB.Help.AltWheel", "IB.Help.Resize"],
     ["IB.Help.AltShiftWheel", "IB.Help.Turn"],
+    ["IB.Help.ClickBox", "IB.Help.ClickBoxWhat"],
+  ]],
+  ["IB.Help.Section.Arrange", [
+    ["IB.Help.DragNear", "IB.Help.SnapWhat"],
+    ["IB.Help.RightClickSelection", "IB.Help.AlignWhat"],
+    ["IB.Help.FrameMenu", "IB.Help.FrameWhat"],
+    ["IB.Help.AltDrag", "IB.Help.AltDragWhat"],
+  ]],
+  ["IB.Help.Section.Board", [
+    ["IB.Help.CtrlF", "IB.Help.SearchWhat"],
+    ["IB.Help.LockButton", "IB.Help.LockWhat"],
   ]],
   ["IB.Help.Section.Strings", [
     ["IB.Help.ClickPins", "IB.Help.PullString"],

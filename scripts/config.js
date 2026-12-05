@@ -29,6 +29,7 @@ export const NOTE_TYPE_LABELS = {
   pin: 'Pin',
   document: 'Document Note',
   timeline: 'Timeline',
+  checklist: 'Checklist',
 };
 
 /**

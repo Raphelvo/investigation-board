@@ -53,6 +53,7 @@ export class BatchEditDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       { id: 'pin',      label: t("IB.BatchEdit.Type.pin") },
       { id: 'document', label: t("IB.BatchEdit.Type.document") },
       { id: 'timeline', label: t("IB.BatchEdit.Type.timeline") },
+      { id: 'checklist', label: t("IB.BatchEdit.Type.checklist") },
     ];
 
     const pinFileList = pinFiles.map(f => ({

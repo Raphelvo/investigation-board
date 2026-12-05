@@ -254,6 +254,48 @@ class Drawing extends DisplayObject {
   _getTargetAlpha() { return 1; }
   activateListeners() {}
   get isVisible() { return true; }
+
+  // Selection, like PlaceableObject#control / #release
+  control({ releaseOthers = true } = {}) {
+    if (this._canControl && !this._canControl(game.user, {})) return false;
+    if (releaseOthers) for (const p of globalThis.canvas.drawings.placeables) if (p !== this) p.release();
+    this.controlled = true;
+    return true;
+  }
+  release() { this.controlled = false; return true; }
+
+  // Clicks and drags, modelled on Foundry's PlaceableObject: a click selects; a drag moves
+  // previews ("clones") of every selected object, then one batch update on drop.
+  _onClickLeft(event) { this.control({ releaseOthers: !event?.shiftKey }); }
+  _onClickRight() {}
+  _onClickRight2() {}
+  _onDragLeftStart(event) {
+    if (!this.controlled) this.control();
+    const objects = globalThis.canvas.drawings.placeables.filter(p => p.controlled);
+    const clones = [];
+    for (const o of objects) {
+      if (o._canDrag && !o._canDrag(game.user, event)) continue;
+      if (o.document.locked) continue;
+      clones.push({ _original: o, document: new MockDrawingDocument(o.document.toObject()), renderFlags: { set() {} } });
+    }
+    event.interactionData.clones = clones;
+  }
+  _onDragLeftMove(event) {
+    const { clones, origin, destination } = event.interactionData;
+    const dx = destination.x - origin.x, dy = destination.y - origin.y;
+    for (const c of clones ?? []) {
+      c.document.x = c._original.document.x + dx;
+      c.document.y = c._original.document.y + dy;
+    }
+  }
+  _prepareDragLeftDropUpdates(event) {
+    return (event.interactionData.clones ?? []).map(c => ({ _id: c._original.id, x: c.document.x, y: c.document.y }));
+  }
+  _onDragLeftDrop(event) {
+    const updates = this._prepareDragLeftDropUpdates(event);
+    return globalThis.canvas.scene.updateEmbeddedDocuments("Drawing", updates);
+  }
+  _onDragLeftCancel() {}
 }
 
 // ---------------------------------------------------------------------------
@@ -342,6 +384,22 @@ export function resetCanvas() {
     id: "s1", name: "Board", width: 3070, height: 2000, drawings, regions: new Collection(), flags: {},
     getFlag: () => undefined,
     canUserModify: () => game.user.isGM,
+    /** Updates scene data and fires updateScene with the expanded changes. */
+    async update(changes, options = {}) {
+      const expanded = mergeInto({}, changes);
+      mergeInto(this, changes);
+      await Hooks.callAll("updateScene", this, expanded, options, game.user.id);
+      return this;
+    },
+    /** One batch update; every document gets the same options object, like Foundry. */
+    async updateEmbeddedDocuments(type, updates, options = {}) {
+      const out = [];
+      for (const { _id, ...changes } of updates) {
+        const doc = placeables.find(p => p.document.id === _id)?.document;
+        if (doc && await doc.update(changes, options)) out.push(doc);
+      }
+      return out;
+    },
     /** Creates documents and their placeables (real CustomDrawing when configured). */
     async createEmbeddedDocuments(type, dataArray, options = {}) {
       const created = [];
@@ -368,11 +426,13 @@ export function resetCanvas() {
     stage: Object.assign(new DisplayObject(), { pivot: { x: 0, y: 0 } }),
     primary: new DisplayObject(),
     interface: new DisplayObject(),
-    drawings: Object.assign(new DisplayObject(), {
+    drawings: Object.defineProperty(Object.assign(new DisplayObject(), {
       placeables,
       get: (id) => placeables.find((p) => p.document.id === id),
       hover: null,
-    }),
+    }), "controlled", { get: () => placeables.filter((p) => p.controlled) }),
+    pans: [],
+    animatePan(view) { this.pans.push(view); return Promise.resolve(true); },
     dimensions: { size: 100, sceneRect: { x: 0, y: 0, width: 4000, height: 3000 } },
     // 1 world unit = 1 screen px, no pan: client coordinates are world coordinates
     canvasCoordinatesFromClient: ({ x, y }) => ({ x, y }),

@@ -77,8 +77,8 @@
   {{!-- TEXT + APPEARANCE — sticky, photo, index only --}}
   {{#if showTextFields}}
     <div class="form-group">
-      <label for="text">{{#if isTimeline}}{{localize "IB.Sheet.TimelineOneDateOrEventPer"}}{{else}}{{localize "IB.Sheet.NoteText"}}{{/if}}</label>
-      <textarea name="text" rows="8" placeholder="{{#if isTimeline}}{{localize 'IB.Sheet.TimelinePlaceholder'}}{{else}}{{localize 'IB.Sheet.EnterNoteText'}}{{/if}}">{{text}}</textarea>
+      <label for="text">{{#if isTimeline}}{{localize "IB.Sheet.TimelineOneDateOrEventPer"}}{{else}}{{#if isChecklist}}{{localize "IB.Sheet.ChecklistLabel"}}{{else}}{{localize "IB.Sheet.NoteText"}}{{/if}}{{/if}}</label>
+      <textarea name="text" rows="8" placeholder="{{#if isTimeline}}{{localize 'IB.Sheet.TimelinePlaceholder'}}{{else}}{{#if isChecklist}}{{localize 'IB.Sheet.ChecklistPlaceholder'}}{{else}}{{localize 'IB.Sheet.EnterNoteText'}}{{/if}}{{/if}}">{{text}}</textarea>
     </div>
     {{#if showTextPosition}}
     <div class="form-group ib-note-size">
@@ -94,7 +94,7 @@
 
     {{!-- Color Selection --}}
     <div class="form-group color-settings">
-      {{#if (eq noteType "sticky")}}
+      {{#if showTint}}
       <div class="color-mosaic-group">
         <label>{{localize "IB.Sheet.NoteColor"}}</label>
         <div class="color-mosaic sticky-tints">

@@ -7,6 +7,7 @@ import { showCreateMenu, onStagePointerDownForQuickCreate } from "./quick-create
 import { collaborativeUpdate } from "../utils/socket-handler.js";
 import { getEffectiveScale } from "../utils/helpers.js";
 import { isVeiledAt } from "../utils/revelation.js";
+import { isLockedForMe } from "../utils/board-lock.js";
 
 // Pin-click connection state variables
 export let pinConnectionFirstNote = null;
@@ -1375,7 +1376,7 @@ async function beginRewireDrag(hit) {
 function onStagePointerDownForRewire(event) {
   if (event.button !== 0) return;
   if (!event.shiftKey) return;
-  if (!InvestigationBoardState.isActive) return;
+  if (!InvestigationBoardState.isActive || isLockedForMe()) return;
   if (anchorDragState || rewireDragState || pinConnectionFirstNote) return;
   const style = game.settings.get(MODULE_ID, "connectionLineStyle") || DEFAULT_CONNECTION_LINE_STYLE;
   if (style !== "circuit") return;
@@ -1513,7 +1514,7 @@ export function cancelAnchorOrRewireDrag() {
 function onPinPointerDown(event, drawing) {
   event.stopPropagation();
 
-  if (!InvestigationBoardState.isActive) return;
+  if (!InvestigationBoardState.isActive || isLockedForMe()) return;
 
   const noteData = drawing.document.flags[MODULE_ID];
   if (!noteData) return;

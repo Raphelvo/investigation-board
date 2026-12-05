@@ -3498,3 +3498,63 @@ input.ib-case-group-name {
   vertical-align: top;
 }
 #ib-board-help td { padding: 3px 0; opacity: 0.85; }
+
+/* ---------------------------------------------------------------------------
+   Board lock banner and board search panel
+   --------------------------------------------------------------------------- */
+#ib-lock-banner {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10002;
+  padding: 5px 14px;
+  color: #3b2a00;
+  background: rgba(255, 214, 102, 0.95);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  pointer-events: none;
+}
+#ib-lock-banner i { margin-right: 6px; }
+
+#ib-board-search {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10003;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 12px;
+  color: #eee;
+  background: rgba(20, 20, 24, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+#ib-board-search input {
+  width: 220px;
+  height: 26px;
+  color: #eee;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 13px;
+  padding: 0 10px;
+}
+#ib-board-search.ib-search-empty input { border-color: #d9534f; }
+#ib-board-search .ib-search-count { min-width: 44px; font-size: 12px; opacity: 0.8; text-align: center; }
+#ib-board-search button {
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  line-height: 22px;
+  color: #eee;
+  background: transparent;
+  border: none;
+}
+#ib-board-search button:hover { color: #ffc400; }

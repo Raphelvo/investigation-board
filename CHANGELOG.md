@@ -2,6 +2,16 @@
 
 Les versions précédentes sont celles du module original : voir ses [releases](https://github.com/mordachai/investigation-board/releases).
 
+## 5.19.0
+
+- Rechercher sur le tableau : Ctrl + F ou le bouton loupe ; Entrée passe à la note suivante.
+- Cadres : une note marquée « Cadre » emporte les notes posées dessus quand on la déplace (Alt + glisser : le cadre seul).
+- Aimant et repères : la note déplacée s'aligne sur ses voisines (Maj pour la poser librement).
+- Aligner / Répartir plusieurs notes sélectionnées, depuis le clic droit.
+- Nouvelle note « Liste de pistes » : une case par ligne, un clic coche et barre la piste.
+- Verrouiller le tableau (MJ) : les joueurs regardent mais ne modifient plus rien.
+- 126 tests.
+
 ## 5.18.0
 
 - Rétablir : Ctrl + Y (ou Ctrl + Maj + Z) ou le bouton ↷ refait ce qui vient d'être annulé.

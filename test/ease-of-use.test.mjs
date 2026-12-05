@@ -71,7 +71,7 @@ test("right-click on an empty spot offers every note type and creates the chosen
   const menu = document.querySelector(".ib-create-menu");
   assert.ok(menu, "menu shown");
   const types = [...menu.querySelectorAll(".ib-context-menu-item")].map((i) => i.dataset.type);
-  assert.deepEqual(types, ["sticky", "photo", "index", "timeline", "handout", "media", "pin"]);
+  assert.deepEqual(types, ["sticky", "photo", "index", "timeline", "checklist", "handout", "media", "pin"]);
   menu.querySelector('[data-type="timeline"]').click();
   await settle();
   assert.equal(document.querySelector(".ib-create-menu"), null, "menu closed");

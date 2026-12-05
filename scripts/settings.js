@@ -235,6 +235,15 @@ export const registerSettings = function() {
     default: true
   });
 
+  game.settings.register(MODULE_ID, "snapNotes", {
+    name: "IB.Settings.snapNotes.Name",
+    hint: "IB.Settings.snapNotes.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
   game.settings.register(MODULE_ID, "askYarnColor", {
     name: "IB.Settings.askYarnColor.Name",
     hint: "IB.Settings.askYarnColor.Hint",

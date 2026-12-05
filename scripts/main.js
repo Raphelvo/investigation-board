@@ -1,6 +1,12 @@
 import { MODULE_ID, SOCKET_NAME, MODULE_FONTS } from "./config.js";
-// Its document hooks register at import, so before the ones in main.js's body (see history.js)
+// These register document hooks at import, so before the ones in main.js's body, in this
+// order: the board lock first (a refused change must not reach the undo history), then
+// the history, then frames (main's preUpdateDrawing returns false for players and would
+// stop them).
+import { isBoardLocked, toggleBoardLock } from "./utils/board-lock.js";
 import { undo, undoCount, redo, redoCount } from "./utils/history.js";
+import "./canvas/frames.js";
+import { toggleSearch, isSearchOpen, closeSearch, registerSearch } from "./canvas/board-search.js";
 import { toggleHelp, maybeShowHelpHint } from "./apps/board-help.js";
 import { InvestigationBoardState } from "./state.js";
 import { registerSettings } from "./settings.js";
@@ -99,6 +105,7 @@ function deactivateInvestigationBoardMode() {
   if (!InvestigationBoardState.isActive) return;
 
   InvestigationBoardState.isActive = false;
+  closeSearch();
 
   // Clear pin connection state
   resetPinConnectionState();
@@ -230,6 +237,25 @@ Hooks.on("getSceneControlButtons", (controls) => {
       button: true
     };
 
+    controls.drawings.tools.searchBoard = {
+      name: "searchBoard",
+      title: t("IB.Tools.Search"),
+      icon: "fas fa-magnifying-glass",
+      onChange: () => toggleSearch(),
+      button: true
+    };
+
+    if (game.user.isGM) {
+      const locked = isBoardLocked();
+      controls.drawings.tools.lockBoard = {
+        name: "lockBoard",
+        title: t(locked ? "IB.Tools.Unlock" : "IB.Tools.Lock"),
+        icon: locked ? "fas fa-lock" : "fas fa-lock-open",
+        onChange: () => toggleBoardLock(),
+        button: true
+      };
+    }
+
     controls.drawings.tools.boardHelp = {
       name: "boardHelp",
       title: t("IB.Tools.Help"),
@@ -243,6 +269,14 @@ Hooks.on("getSceneControlButtons", (controls) => {
       title: t("IB.Tools.CreateTimeline"),
       icon: "fas fa-timeline",
       onChange: () => createNote("timeline"),
+      button: true
+    };
+
+    controls.drawings.tools.createChecklistNote = {
+      name: "createChecklistNote",
+      title: t("IB.Tools.CreateChecklist"),
+      icon: "fas fa-list-check",
+      onChange: () => createNote("checklist"),
       button: true
     };
 
@@ -439,6 +473,18 @@ Hooks.once("init", () => {
       return true;
     },
   });
+  game.keybindings.register(MODULE_ID, "searchBoard", {
+    name: "IB.Keys.Search.Name",
+    hint: "IB.Keys.Search.Hint",
+    editable: [{ key: "KeyF", modifiers: ["Control"] }],
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => {
+      // Outside the board, Ctrl+F stays the browser's own search
+      if (!InvestigationBoardState.isActive && !isSearchOpen()) return false;
+      toggleSearch();
+      return true;
+    },
+  });
   game.keybindings.register(MODULE_ID, "redoBoard", {
     name: "IB.Keys.Redo.Name",
     hint: "IB.Keys.Redo.Hint",
@@ -498,6 +544,7 @@ Hooks.once("init", () => {
 Hooks.once("ready", async () => {
   registerWheelResize();
   registerFocus();
+  registerSearch();
   // Force-load module fonts so PIXI.Text can use them before the canvas renders.
   // CSS @font-face fonts load asynchronously — without this, PIXI falls back to
   // a system font if it tries to render text before the font download completes.

@@ -3,6 +3,7 @@ import { InvestigationBoardState } from "../state.js";
 import { createNote, getNoteDimensions } from "../utils/creation-utils.js";
 import { getEffectiveScale } from "../utils/helpers.js";
 import { t, noteTypeLabel } from "../utils/i18n.js";
+import { isLockedForMe } from "../utils/board-lock.js";
 
 /**
  * Create notes where you click, without going to the toolbar:
@@ -18,6 +19,7 @@ export const QUICK_TYPES = [
   { type: "photo", icon: "fa-camera-retro" },
   { type: "index", icon: "fa-id-card" },
   { type: "timeline", icon: "fa-timeline" },
+  { type: "checklist", icon: "fa-list-check" },
   { type: "handout", icon: "fa-file-image" },
   { type: "media", icon: "fa-cassette-tape" },
   { type: "pin", icon: "fa-thumbtack" },
@@ -108,7 +110,7 @@ let lastDown = null;
  */
 export function onStagePointerDownForQuickCreate(event, canCreate = () => true) {
   if (event.button !== 0 || event.shiftKey || event.altKey || event.ctrlKey) { lastDown = null; return; }
-  if (!InvestigationBoardState.isActive || !canCreate()) { lastDown = null; return; }
+  if (!InvestigationBoardState.isActive || !canCreate() || isLockedForMe()) { lastDown = null; return; }
   const point = event.getLocalPosition(canvas.stage);
   if (noteAt(point)) { lastDown = null; return; }
   const now = Date.now();

@@ -102,6 +102,8 @@ export class CustomDrawingSheet extends DrawingConfig {
     context.showTextPosition = customData.showTextPosition;
     context.textPosition = customData.textPosition;
     context.isTimeline = context.noteType === 'timeline';
+    context.isChecklist = context.noteType === 'checklist';
+    context.showTint = ['sticky', 'checklist'].includes(context.noteType);
     context.text = customData.text;
     context.image = customData.image;
     context.audioPath = customData.audioPath;
@@ -184,6 +186,7 @@ export class CustomDrawingSheet extends DrawingConfig {
             media: noteTypeLabel('media'),
             document: noteTypeLabel('document'),
             timeline: noteTypeLabel('timeline'),
+            checklist: noteTypeLabel('checklist'),
           };
           targetLabel = typeLabels[targetData.type] || t("IB.Sheet.Note");
         }
@@ -218,7 +221,7 @@ export class CustomDrawingSheet extends DrawingConfig {
       noteType: noteType,
       // Computed here, not with (or …) in the template: some systems (City of Mist)
       // replace the global `or` helper with one that reads only two arguments.
-      showTextFields: ["sticky", "photo", "index", "timeline"].includes(noteType),
+      showTextFields: ["sticky", "photo", "index", "timeline", "checklist"].includes(noteType),
       showTextPosition: ["sticky", "index"].includes(noteType),
       textPosition: ibFlags.textPosition === "top" ? "top" : "center",
       text: ibFlags.text ?? '',

@@ -23,10 +23,11 @@ Version de Foundry requise : v14.
 
 ### Facile à prendre en main
 
-- **Créer là où on clique** : double-clic sur un endroit vide du tableau → un post-it apparaît à cet endroit. Clic droit sur un endroit vide → un petit menu pour choisir le type de note (post-it, photo, fiche, frise, document image, média, punaise), créée à cet endroit.
+- **Créer là où on clique** : double-clic sur un endroit vide du tableau → un post-it apparaît à cet endroit. Clic droit sur un endroit vide → un petit menu pour choisir le type de note (post-it, photo, fiche, frise, liste de pistes, document image, média, punaise), créée à cet endroit.
 - **Annuler** : **Ctrl + Z** ou le bouton ↶ de la barre d'outils annule ta dernière modification sur la scène : note créée, déplacée, agrandie, tournée, modifiée, supprimée, fil ajouté ou recoloré. Chacun annule ses propres modifications, joueurs compris. Une note supprimée revient avec ses fils.
 - **Rétablir** : **Ctrl + Y** (ou **Ctrl + Maj + Z**) ou le bouton ↷ refait ce que tu viens d'annuler. Une nouvelle modification efface ce qui restait à rétablir.
 - **En français** : tout le module (menus, fenêtres, réglages, Dossier d'enquête, cartes, aide) est traduit. Il suit la langue choisie dans Foundry (**Paramètres → Langue**) ; en anglais, rien ne change.
+- **Rechercher** : **Ctrl + F** (ou le bouton loupe) ouvre une barre de recherche. Les notes qui contiennent le mot sont entourées et la vue se place sur la première ; **Entrée** passe à la suivante, **Maj + Entrée** revient à la précédente, **Échap** ferme. Majuscules et accents ne comptent pas (« elise » trouve « Élise »). Les joueurs ne trouvent jamais une note qui leur est cachée.
 - **Aide intégrée** : le bouton **?** de la barre d'outils (ou **Maj + H**) affiche tous les gestes et raccourcis. Un message l'indique la première fois qu'on ouvre le tableau.
 
 ### Taille, rotation et texte des notes
@@ -53,6 +54,12 @@ Version de Foundry requise : v14.
 - Un bandeau en haut de l'écran indique la note et le rang. Pour sortir : **Échap**, **F** à nouveau, ou la croix du bandeau.
 - Chaque joueur a son propre focus, qui ne change rien pour les autres.
 
+### Ranger le tableau
+
+- **Cadres** : clic droit sur un post-it, une fiche, une aide de jeu, un document ou une liste → **Cadre : emporte les notes posées dessus**. Quand on déplace le cadre, les notes posées dessus (leur centre est sur le cadre et elles sont plus petites que lui) partent avec. Une note verrouillée reste en place. **Alt + glisser** déplace le cadre seul. Le même menu désactive le cadre.
+- **Aimant** : en déplaçant une note, elle s'aligne d'elle-même sur les bords et les centres des notes voisines, et une ligne rose montre sur quoi elle s'est alignée. **Maj** pendant le déplacement pour la poser librement ; le réglage « Aimanter les notes entre elles » désactive l'aimant.
+- **Aligner / Répartir** : sélectionne plusieurs notes (Maj + clic, ou un rectangle de sélection), puis clic droit sur l'une d'elles → **Aligner** : à gauche, au centre, à droite, en haut, au milieu, en bas ; à partir de trois notes, **Répartir** horizontalement ou verticalement (espaces égaux). Une seule annulation remet tout en place.
+
 ### Zones
 
 - 8 couleurs de post-it en plus (rose, violet, turquoise, vert pomme, rouge, bleu marine, kraft, gris).
@@ -64,6 +71,19 @@ Version de Foundry requise : v14.
 - Nouveau bouton **Create Timeline** dans la barre d'outils de dessin.
 - Une ligne de texte = un repère sur la frise. Les étiquettes alternent au-dessus et au-dessous de la flèche.
 - La frise se redimensionne et se tourne comme les autres notes, et on peut y relier des fils.
+
+### Liste de pistes
+
+- Nouveau bouton **Créer une liste de pistes** (icône liste cochée), aussi dans le menu du clic droit sur un endroit vide.
+- Une ligne de texte = une piste avec sa case. Un **clic sur la case** coche la piste et la barre ; un deuxième clic la décoche.
+- Dans la fenêtre d'édition : `[x]` devant une ligne = cochée, `# ` devant une ligne = un titre (sans case).
+- Le texte rétrécit si la liste devient longue ; la feuille se redimensionne et se tourne comme les autres notes.
+
+### Verrouiller le tableau (MJ)
+
+- Bouton **cadenas** dans la barre d'outils (MJ seulement) : le tableau de la scène est verrouillé pour les joueurs.
+- Les joueurs voient toutes les notes, peuvent les regarder de près (double-clic), utiliser le focus et la recherche, mais ne peuvent plus rien créer, déplacer, modifier, relier ou supprimer. Un bandeau « Tableau verrouillé par le MJ » le leur indique.
+- Le MJ garde la main sur tout. Un deuxième clic sur le cadenas déverrouille.
 
 ### Tampons
 
@@ -77,16 +97,21 @@ Version de Foundry requise : v14.
 | Choisir le type de note à créer | Clic droit sur un endroit vide |
 | Annuler la dernière modification | Ctrl + Z (ou bouton ↶) |
 | Rétablir | Ctrl + Y ou Ctrl + Maj + Z (ou bouton ↷) |
+| Rechercher sur le tableau | Ctrl + F (ou bouton loupe), Entrée = suivante |
 | Aide (tous les gestes) | Maj + H (ou bouton ?) |
 | Agrandir / réduire une note | Alt + molette au-dessus de la note |
 | Tourner une note | Alt + Maj + molette |
 | Focus sur une note / en sortir | F au-dessus de la note |
 | Ajouter / enlever un rang de focus | Ctrl + molette |
 | Sortir du focus | Échap |
+| Poser une note sans aimant | Maj pendant le déplacement |
+| Déplacer un cadre seul | Alt + glisser le cadre |
+| Aligner / répartir plusieurs notes | Clic droit sur une note sélectionnée |
+| Cocher une piste | Clic sur sa case |
 | Couleur, scotch, flèche, hypothèse d'un fil | Clic droit sur le fil |
 | Valider le texte du scotch | Entrée |
 
-Les touches (F, Échap, Ctrl + Z, Ctrl + Y, Maj + H) se changent dans **Configurer les contrôles** de Foundry.
+Les touches (F, Échap, Ctrl + Z, Ctrl + Y, Ctrl + F, Maj + H) se changent dans **Configurer les contrôles** de Foundry.
 
 ## Réglages ajoutés
 
@@ -97,6 +122,7 @@ Dans **Paramètres → Configurer les paramètres → Investigation Board** (nom
 | Ajuster le texte à la note | monde | activé | Le texte long rétrécit au lieu d'être coupé |
 | Agrandir la note pour son texte | monde | activé | La note s'agrandit pour garder la taille de police choisie |
 | Choisir la couleur après avoir tendu un fil | chaque joueur | activé | Palette de couleur après avoir tiré un fil |
+| Aimanter les notes entre elles | chaque joueur | activé | La note déplacée s'aligne sur ses voisines |
 
 ## Pour les développeurs
 

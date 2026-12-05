@@ -2,6 +2,7 @@ import { MODULE_ID } from "../config.js";
 import { collaborativeUpdate } from "./socket-handler.js";
 import { getNoteDimensions } from "./creation-utils.js";
 import { InvestigationBoardState } from "../state.js";
+import { isLockedForMe } from "./board-lock.js";
 
 /**
  * Live resizing / rotating of notes: local previews (no database write) plus one commit.
@@ -113,7 +114,7 @@ function noteUnderPointer(clientX, clientY) {
 }
 
 function onWheel(event) {
-  if (!event.altKey || !InvestigationBoardState.isActive || !canvas?.ready) return;
+  if (!event.altKey || !InvestigationBoardState.isActive || !canvas?.ready || isLockedForMe()) return;
   if (event.target !== canvas.app?.view) return;
   const placeable = noteUnderPointer(event.clientX, event.clientY);
   if (!placeable) return;
