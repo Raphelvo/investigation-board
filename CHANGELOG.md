@@ -1,0 +1,32 @@
+# Changelog du fork (Raphelvo)
+
+Les versions précédentes sont celles du module original : voir ses [releases](https://github.com/mordachai/investigation-board/releases).
+
+## 5.16.0
+
+- **Correctif** : les fils style laine ne s'affichaient plus depuis la 5.15.0.
+- Scotch sur les fils, avec texte et/ou flèche (→, ←, ↔).
+- Fils « hypothèse » bicolores (pointillés en style circuit).
+- Palette des fils : texte du scotch, flèche, hypothèse et deuxième couleur.
+- Mode focus (menu ou touche F) ; Ctrl + molette change le rang ; Échap pour sortir.
+- Zones : 8 couleurs de post-it en plus, Send to Back / Bring to Front, texte en haut.
+- Nouvelle note « Timeline » (frise chronologique).
+- Tampons sur toutes les notes sauf les punaises.
+- Tests de la fenêtre d'édition et des nouvelles fonctions (78 tests).
+
+## 5.15.0
+
+- Aperçu en direct du curseur de taille ; nouveau curseur de rotation (dé et redresser).
+- Les notes s'agrandissent pour garder la police choisie (réglage « Grow Notes to Fit Text »).
+- Alt + molette pour redimensionner, Alt + Maj + molette pour tourner.
+- Les punaises et les points d'attache suivent la rotation des notes.
+- Palette de couleur après avoir tiré un fil et au clic droit sur un fil (avec suppression).
+- Tests automatiques avec Foundry simulé, et CI GitHub.
+- **Bug connu** : les fils style laine ne s'affichent pas. Corrigé en 5.16.0.
+
+## 5.14.2
+
+- Curseur « Note Size » dans la fenêtre d'édition (50 % à 400 %).
+- Le texte long rétrécit pour tenir sur la note (réglage « Auto-fit Note Text »).
+- Case de texte plus grande dans la fenêtre d'édition.
+- Le module s'installe et se met à jour depuis le fork.

@@ -1,20 +1,19 @@
-> **Fork (Raphelvo)** — adds on top of the original module:
-> - **Note Size** slider in the edit window of sticky, photo and index notes (50 % – 400 %).
-> - **Auto-fit text**: long texts shrink to fit the note instead of being cut with "...". Can be turned off in the module settings.
-> - Bigger text box in the edit window.
-> - **Live preview** of Note Size, plus a **Rotation** slider (with random tilt).
-> - **Grow notes to fit**: change the text or font size and the note grows instead of the text shrinking.
-> - **Alt + mouse wheel** over a note resizes it; **Alt + Shift + wheel** turns it.
-> - **Yarn color palette** right after pulling a string, and on **right-click on a string** (recolor or remove).
-> - **Tape on strings** with text and/or an arrow, and **two-colour hypothesis strings** (from the string palette).
-> - **Focus mode** (note menu or F): the note and its neighbours stay visible, the rest fades; **Ctrl + wheel** adds or removes a rank.
-> - **Zones**: more sticky colours, Send to Back / Bring to Front, text at the top for a zone title.
-> - **Timeline** note: one tick per line of text.
-> - **Stamps on every note** (except pins).
+> ## 🔀 Fork de Raphelvo
 >
-> Automated tests run on every push (`npm test`, Foundry mocked, see `test/`).
+> [![Tests](https://github.com/Raphelvo/investigation-board/actions/workflows/test.yml/badge.svg)](https://github.com/Raphelvo/investigation-board/actions/workflows/test.yml) ![Version](https://img.shields.io/github/v/release/Raphelvo/investigation-board?label=fork)
 >
-> Install with the manifest URL `https://github.com/Raphelvo/investigation-board/releases/latest/download/module.json`
+> Ce fork ajoute au module original : notes redimensionnables et orientables (curseurs, Alt + molette), texte qui tient sur la note, fils avec scotch, flèche et hypothèse bicolore, mode focus, zones, frise chronologique et tampons sur toutes les notes.
+>
+> **Installation** (URL du manifeste) :
+> ```
+> https://github.com/Raphelvo/investigation-board/releases/latest/download/module.json
+> ```
+>
+> 📖 **Guide complet du fork : [FORK.md](FORK.md)** · Historique : [CHANGELOG.md](CHANGELOG.md)
+>
+> *La suite de ce README est celle du module original.*
+
+---
 
 This module is free. Wanna do a cool thing?
 
