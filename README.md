@@ -1,3 +1,10 @@
+> **Fork (Raphelvo)** — adds on top of the original module:
+> - **Note Size** slider in the edit window of sticky, photo and index notes (50 % – 400 %).
+> - **Auto-fit text**: long texts shrink to fit the note instead of being cut with "...". Can be turned off in the module settings.
+> - Bigger text box in the edit window.
+>
+> Install with the manifest URL `https://github.com/Raphelvo/investigation-board/releases/latest/download/module.json`
+
 This module is free. Wanna do a cool thing?
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/W7W01A1ZN1)

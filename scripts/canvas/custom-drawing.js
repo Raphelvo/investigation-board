@@ -1,7 +1,7 @@
 import { MODULE_ID, SOCKET_NAME, VIDEO_EXTENSIONS, DEFAULT_STAMP_TINT, FONTS } from "../config.js";
 import { InvestigationBoardState } from "../state.js";
 import { collaborativeUpdate, collaborativeDelete, socket, activeGlobalSounds, activeVideoBroadcasts } from "../utils/socket-handler.js";
-import { truncateText, resolvePinImage, getAvailablePinFiles, pickPinFileForDrawing, resolveStampImage, getAvailableStampFiles, getActiveTheme, resolveInk, openDocument } from "../utils/helpers.js";
+import { truncateText, fitTextToArea, getNoteTextArea, resolvePinImage, getAvailablePinFiles, pickPinFileForDrawing, resolveStampImage, getAvailableStampFiles, getActiveTheme, resolveInk, openDocument } from "../utils/helpers.js";
 import { NotePreviewer } from "../apps/note-previewer.js";
 import { getEntry } from "../utils/case-files.js";
 import { VideoPlayer } from "../apps/video-player.js";
@@ -1702,7 +1702,18 @@ export class CustomDrawing extends Drawing {
       wordWrapWidth: width - 2, // Uses document shape width — scaling adds more wrap space
       align: "center",
     });
-    const truncatedText = truncateText(noteData.text || "Default Text", font, noteData.type, fontSize, width, height);
+    const rawText = noteData.text || "Default Text";
+    let truncatedText;
+    if (game.settings.get(MODULE_ID, "autoFitText")) {
+      // Shrink the font (down to 40 %) so long notes stay readable instead of being cut.
+      const area = getNoteTextArea(noteData.type, width, height);
+      textStyle.wordWrapWidth = area.width;
+      const fitted = fitTextToArea(rawText, textStyle, area, fontSize * 0.4);
+      textStyle.fontSize = fitted.fontSize;
+      truncatedText = fitted.text;
+    } else {
+      truncatedText = truncateText(rawText, font, noteData.type, fontSize, width, height);
+    }
     if (!this.noteText || this.noteText.destroyed) {
       this.noteText = new PIXI.Text(truncatedText, textStyle);
       this.noteText.anchor.set(0.5);

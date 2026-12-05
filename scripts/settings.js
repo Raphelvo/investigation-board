@@ -215,6 +215,16 @@ export const registerSettings = function() {
     onChange: () => refreshAllDrawings()
   });
 
+  game.settings.register(MODULE_ID, "autoFitText", {
+    name: "Auto-fit Note Text",
+    hint: "Long texts on sticky, photo and index notes shrink their font to fit the note instead of being cut with \"...\". Make the note bigger (Note Size in its edit window) to keep the text large.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => refreshAllDrawings()
+  });
+
   game.settings.register(MODULE_ID, "allowScaling", {
     name: "Allow Scaling",
     hint: "When enabled (and Show Selection Controls is on), the scale handle is also visible, allowing notes to be resized by dragging.",

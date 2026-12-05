@@ -11,6 +11,7 @@ import { applyTapeEffectToSound } from '../utils/audio-utils.js';
 import {
   getRandomCassetteImage,
   getRandomVideoImage,
+  getNoteDimensions,
 } from '../utils/creation-utils.js';
 import { VideoPlayer } from '../apps/video-player.js';
 import {
@@ -119,6 +120,12 @@ export class CustomDrawingSheet extends DrawingConfig {
     context.enrichedLinkedObject = context.linkedObject
       ? await TextEditor.enrichHTML(context.linkedObject, { async: true })
       : '';
+
+    // Note Size slider (sticky / photo / index): percent of the default size for the type
+    const baseDims = getNoteDimensions(context.noteType);
+    context.noteSize = Math.round(
+      ((this.document.shape.width || baseDims.width) / baseDims.width) * 10,
+    ) * 10;
 
     // Gate sensitive fields (image paths, linked object) behind file-browse permission
     context.canViewSensitive = game.user.isGM || game.user.can('FILES_BROWSE');
@@ -282,6 +289,15 @@ export class CustomDrawingSheet extends DrawingConfig {
           ?.classList.add('active');
       });
     });
+
+    // ---- Note Size — live label ----
+    const sizeRange = this.element.querySelector("[name='noteSize']");
+    const sizeVal = this.element.querySelector('.ib-note-size-value');
+    if (sizeRange && sizeVal) {
+      sizeRange.addEventListener('input', () => {
+        sizeVal.textContent = `${sizeRange.value}%`;
+      });
+    }
 
     // ---- Film grain intensity — live label ----
     const grainRange = this.element.querySelector(
@@ -865,6 +881,19 @@ export class CustomDrawingSheet extends DrawingConfig {
 
             if (data.fontSize !== undefined) {
               updates[`flags.${MODULE_ID}.fontSize`] = parseInt(data.fontSize);
+            }
+          }
+
+          // Note Size slider: resize the note, keeping its current proportions
+          if (data.noteSize !== undefined && ['sticky', 'photo', 'index'].includes(noteType)) {
+            const pct = parseInt(data.noteSize);
+            const base = getNoteDimensions(noteType);
+            const curW = this.document.shape.width || base.width;
+            const curH = this.document.shape.height || base.height;
+            const newW = Math.round((base.width * pct) / 100);
+            if (pct > 0 && Math.abs(newW - curW) > 1) {
+              updates['shape.width'] = newW;
+              updates['shape.height'] = Math.round((curH * newW) / curW);
             }
           }
 

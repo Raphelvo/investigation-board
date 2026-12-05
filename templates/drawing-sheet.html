@@ -78,7 +78,14 @@
   {{#if showTextFields}}
     <div class="form-group">
       <label for="text">Note Text:</label>
-      <textarea name="text" rows="4" placeholder="Enter note text...">{{text}}</textarea>
+      <textarea name="text" rows="8" placeholder="Enter note text...">{{text}}</textarea>
+    </div>
+
+    {{!-- Note Size — scales the whole note (frame, photo, text area) --}}
+    <div class="form-group ib-note-size">
+      <label for="noteSize">Note Size:</label>
+      <input type="range" name="noteSize" min="50" max="400" step="10" value="{{noteSize}}" />
+      <span class="ib-note-size-value">{{noteSize}}%</span>
     </div>
 
     <hr class="ib-section-divider">

@@ -287,3 +287,48 @@ export function truncateText(text, font, noteType, fontSize, width, height) {
   const charLimit = _computeCharLimit(font, noteType, fontSize, width, height);
   return text.length <= charLimit ? text : text.slice(0, charLimit).trim() + "...";
 }
+
+/**
+ * Usable text box inside a note (world px). Photo notes only use the caption strip.
+ * @returns {{width:number, height:number}}
+ */
+export function getNoteTextArea(noteType, width, height) {
+  const w = Math.max(width - 20, 20);
+  const h = noteType === "photo"
+    ? Math.max(height * 0.17, 24)
+    : Math.max(height - 50, 24);
+  return { width: w, height: h };
+}
+
+/**
+ * Shrink the font until the whole text fits in the note, measured with PIXI's real
+ * word-wrap metrics. Only when even the minimum size overflows is the text truncated.
+ *
+ * @param {string} text
+ * @param {PIXI.TextStyle} style   Style at the full (preferred) font size; wordWrapWidth set
+ * @param {{width:number,height:number}} area
+ * @param {number} minFontSize
+ * @returns {{text:string, fontSize:number}}
+ */
+export function fitTextToArea(text, style, area, minFontSize) {
+  const Metrics = PIXI.CanvasTextMetrics ?? PIXI.TextMetrics;
+  const probe = style.clone();
+  probe.wordWrapWidth = area.width;
+  const fits = (t, size) => {
+    probe.fontSize = size;
+    return Metrics.measureText(t, probe).height <= area.height;
+  };
+
+  let size = style.fontSize;
+  const min = Math.min(minFontSize, size);
+  while (size > min && !fits(text, size)) size = Math.max(min, size * 0.92);
+  if (fits(text, size)) return { text, fontSize: size };
+
+  // Still too long at the smallest size: keep as much as fits, ending in an ellipsis.
+  let lo = 0, hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fits(text.slice(0, mid).trimEnd() + "…", size)) lo = mid; else hi = mid - 1;
+  }
+  return { text: text.slice(0, lo).trimEnd() + "…", fontSize: size };
+}

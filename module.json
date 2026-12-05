@@ -2,7 +2,7 @@
   "id": "investigation-board",
   "title": "Investigation Board",
   "description": "<p>A Foundry VTT module that lets everyone create, edit, and move sticky and photo notes on the scene as collaborative investigation tools.</p>",
-  "version": "5.14.1",
+  "version": "5.14.2",
   "socket": true,
   "persistentStorage": true,
   "authors": [
@@ -48,8 +48,8 @@
       "folders": []
     }
   ],
-  "url": "https://github.com/mordachai/investigation-board",
-  "manifest": "https://github.com/mordachai/investigation-board/releases/download/v5.10.0/module.json",
-  "download": "https://github.com/mordachai/investigation-board/releases/download/v5.10.0/module.zip",
+  "url": "https://github.com/Raphelvo/investigation-board",
+  "manifest": "https://github.com/Raphelvo/investigation-board/releases/latest/download/module.json",
+  "download": "https://github.com/Raphelvo/investigation-board/releases/download/v5.14.2/module.zip",
   "flags": {}
 }

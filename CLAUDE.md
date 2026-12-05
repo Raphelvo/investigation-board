@@ -441,6 +441,11 @@ flags: { core: { sheetClass: "investigation-board.CustomDrawingSheet" } }
 
 `truncateText(text, font, noteType, fontSize, width, height)` in `utils/helpers.js`. `_computeCharLimit()` estimates capacity geometrically from the note's *actual rendered dimensions* (`width`/`height` in world px) and `FONT_WIDTH_FACTORS[font]` (average character width as a fraction of font size, derived from the module's `FONTS` list in `config.js`) — not a stored per-font/type lookup table. Photo notes only count the caption strip (~20% of height, clamped 30–70px) as usable text height; everything else uses `height - 60`. This is why scaled/resized notes automatically get more or fewer characters without any extra code.
 
+### Auto-fit Text and Note Size slider (fork)
+
+- World setting `autoFitText` (default `true`, Selection & Interaction): `_doUpdateSprites` calls `fitTextToArea()` (`helpers.js`) instead of `truncateText()` for sticky/photo/index. It measures wrapped text with `PIXI.CanvasTextMetrics ?? PIXI.TextMetrics` inside `getNoteTextArea()` (photo: bottom 17 % caption strip; others: `height - 50`), shrinks the font by 8 % steps down to 40 % of normal, and only then cuts with "…". Off = the old `truncateText()` path.
+- Edit dialog "Note Size" range (`noteSize`, 50–400 %, sticky/photo/index): percent of `getNoteDimensions(type).width`; on submit writes `shape.width`/`shape.height` (current aspect kept) through `collaborativeUpdate`. Font size stays anchored to settings width, so a bigger note = more room for text.
+
 ### Handout Auto-Resize Fix
 
 `updateDrawing` hook compares sprite dimensions against document dimensions (tolerance: 5px). If mismatch detected, calls `placeable.refresh()`. This fixes resize handles not updating visuals after release.
