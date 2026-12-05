@@ -4,10 +4,13 @@
   "description": "Build tooling for the Investigation Board Foundry VTT module",
   "scripts": {
     "pack": "node build/packs.mjs pack",
-    "unpack": "node build/packs.mjs unpack"
+    "unpack": "node build/packs.mjs unpack",
+    "test": "node --import ./test/foundry-mock.mjs --test --test-reporter=spec \"test/**/*.test.mjs\""
   },
   "private": true,
   "devDependencies": {
-    "@foundryvtt/foundryvtt-cli": "^3.0.3"
-  }
+    "@foundryvtt/foundryvtt-cli": "^3.0.3",
+    "jsdom": "^31.0.1"
+  },
+  "type": "module"
 }

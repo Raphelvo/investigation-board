@@ -7,6 +7,8 @@
 > - **Alt + mouse wheel** over a note resizes it; **Alt + Shift + wheel** turns it.
 > - **Yarn color palette** right after pulling a string, and on **right-click on a string** (recolor or remove).
 >
+> Automated tests run on every push (`npm test`, Foundry mocked, see `test/`).
+>
 > Install with the manifest URL `https://github.com/Raphelvo/investigation-board/releases/latest/download/module.json`
 
 This module is free. Wanna do a cool thing?

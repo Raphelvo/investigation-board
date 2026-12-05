@@ -1,0 +1,43 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check JavaScript syntax
+        run: |
+          find scripts test build -name '*.js' -o -name '*.mjs' | sort | while read -r f; do
+            node --check "$f" || exit 1
+          done
+
+      - name: Check module.json
+        run: |
+          jq -e '.id and .version and .compatibility.minimum and (.esmodules | length > 0)' module.json > /dev/null
+          for f in $(jq -r '.esmodules[], .styles[].src' module.json); do
+            test -f "$f" || { echo "module.json points to a missing file: $f"; exit 1; }
+          done
+
+      - name: Run tests (Foundry mocked)
+        run: npm test

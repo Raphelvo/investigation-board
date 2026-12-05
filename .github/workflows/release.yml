@@ -85,6 +85,9 @@ jobs:
       - name: Install build dependencies
         run: npm ci
 
+      - name: Run tests (Foundry mocked)
+        run: npm test
+
       - name: Compile compendium packs
         run: npm run pack
 

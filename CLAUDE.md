@@ -25,6 +25,16 @@ No build step required for JS/CSS. Edit and reload Foundry.
 
 To test: refresh Foundry after code changes. Existing notes may need `canvas.drawings` refresh or select/deselect. Connection lines auto-update on note movement.
 
+### Tests (Foundry mocked) and CI
+
+`npm test` runs the `node:test` suites in `test/*.test.mjs` under plain Node, with Foundry replaced by `test/foundry-mock.mjs` (loaded via `--import`):
+
+- **Mock:** jsdom for the browser; an auto-stub Proxy for anything not modelled (callable, constructible, extendable to any depth); real pieces where tests need them: in-memory `game.settings` (the real `registerSettings()` runs in `init`), a `Hooks` recorder (`Hooks.callAll(name)` fires handlers), `MockDrawingDocument` (`updateSource`/`update`, updates recorded in `doc.updates`), `foundry.canvas.placeables.Drawing` base class, a canvas whose scene drawings mirror `canvas.drawings.placeables` and whose client and world coordinates are 1:1, PIXI objects that record drawing calls and emit events (`canvas.stage.emit("rightclick", ev)`), and a deterministic text metric (0.6 × fontSize per char, 1.4 × fontSize per line).
+- **Helpers** (`test/helpers.mjs`): `boot()` imports `main.js` and runs `init` once; `freshBoard()` resets canvas and settings; `addNote({type, x, y, width, height, rotation, flags})` returns a real `CustomDrawing`; `wheel()`/`pixiEvent()` build input events.
+- **Suites:** `smoke` (every script imports; init/setup/ready/canvasReady run; fork settings registered), `text-fit`, `note-transform` (previews, commit, Alt+wheel), `rotation` (pins/anchors), `yarn-palette` (palette, right-click on yarn and circuit lines).
+- When a new Foundry/PIXI global is needed at import time, add it to the mock (prefer a tiny real implementation over a stub when a test depends on its behaviour).
+- **CI:** `.github/workflows/test.yml` (push, PR, manual): `npm ci`, `node --check` on every script, `module.json` sanity (required fields, listed files exist), `npm test`. `release.yml` also runs `npm test` before packaging, so a failing suite blocks a release.
+
 ### Compendium Pack Workflow (unpack/pack)
 
 The `ib-scenes` compendium (`packs/ib-scenes/`) is a LevelDB database — binary, unreadable, and noisy in git diffs. It is **not** tracked in git. Instead, `packs/_source/ib-scenes/*.json` (one readable JSON file per scene) is the tracked source of truth, following the same pattern as `D:\boilerplate-13\build\vagabond\src\packs.mjs`.
