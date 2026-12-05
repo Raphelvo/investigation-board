@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../config.js";
 import { collaborativeUpdate, collaborativeCreate, collaborativeDelete } from "./socket-handler.js";
+import { t } from "../utils/i18n.js";
 
 /**
  * Undo for the board (Ctrl+Z, or the toolbar button). Each user undoes their own
@@ -24,6 +25,7 @@ export const BATCH_MS = 400;
 const DELETE_PREFIX = "-=";
 
 const steps = [];          // [{ sceneId, at, entries: [...] }]
+const redoSteps = [];      // undone steps, as their inverses, for redo
 let undoing = false;
 
 const isNote = (doc) => !!doc?.flags?.[MODULE_ID]?.type;
@@ -62,6 +64,7 @@ export function beforeValues(doc, changes) {
 
 function record(entry) {
   if (undoing) return;
+  redoSteps.length = 0;    // a new change ends the redo chain
   const sceneId = entry.sceneId ?? canvas.scene?.id;
   const now = Date.now();
   const last = steps.at(-1);
@@ -109,41 +112,105 @@ export function undoCount() {
   return steps.filter((s) => s.sceneId === canvas.scene?.id).length;
 }
 
+/** Number of undone steps that can be redone on the current scene. */
+export function redoCount() {
+  return redoSteps.filter((s) => s.sceneId === canvas.scene?.id).length;
+}
+
 /** Forget everything (scene change, tests). */
 export function clearHistory() {
   steps.length = 0;
+  redoSteps.length = 0;
   Hooks.callAll("investigationBoard.historyChanged", 0);
 }
 
-const STEP_LABEL = { create: "new note", delete: "deleted note", update: "change" };
+/** The values that `changes` would overwrite on `doc`, "-=key" deletions included. */
+function currentValuesFor(doc, changes) {
+  const out = {};
+  for (const key of Object.keys(changes)) {
+    const parts = key.split(".");
+    const last = parts.at(-1);
+    if (last.startsWith(DELETE_PREFIX)) {
+      parts[parts.length - 1] = last.slice(DELETE_PREFIX.length);
+      const real = parts.join(".");
+      const value = getPath(doc._source ?? doc, real) ?? getPath(doc, real);
+      if (value !== undefined) out[real] = clone(value);
+    } else {
+      Object.assign(out, beforeValues(doc, { [key]: changes[key] }));
+    }
+  }
+  return out;
+}
 
-/** Undo the latest step on the current scene. Returns false when there is nothing to undo. */
-export async function undo() {
-  const sceneId = canvas.scene?.id;
-  let i = steps.length - 1;
-  while (i >= 0 && steps[i].sceneId !== sceneId) i--;
-  if (i < 0) return false;
-  const [step] = steps.splice(i, 1);
-
+/**
+ * Replay one step's entries in reverse and return the step that would undo it again
+ * (update ↔ old values, create ↔ delete, delete ↔ re-create with the same id).
+ */
+async function applyStep(step) {
+  const inverse = [];
   undoing = true;
   try {
     for (const entry of [...step.entries].reverse()) {
+      const doc = canvas.scene.drawings.get(entry.id);
       if (entry.type === "update") {
-        if (canvas.scene.drawings.get(entry.id)) await collaborativeUpdate(entry.id, entry.before, null, { ibUndo: true });
+        if (!doc) continue;
+        inverse.unshift({ type: "update", id: entry.id, sceneId: step.sceneId, before: currentValuesFor(doc, entry.before) });
+        await collaborativeUpdate(entry.id, entry.before, null, { ibUndo: true });
       } else if (entry.type === "create") {
-        if (canvas.scene.drawings.get(entry.id)) await collaborativeDelete(entry.id, null, { ibUndo: true });
+        if (!doc) continue;
+        inverse.unshift({ type: "delete", id: entry.id, sceneId: step.sceneId, data: doc.toObject ? doc.toObject() : foundry.utils.deepClone(doc) });
+        await collaborativeDelete(entry.id, null, { ibUndo: true });
       } else if (entry.type === "delete") {
-        if (!canvas.scene.drawings.get(entry.id)) {
-          await collaborativeCreate(entry.data, { keepId: true, ibUndo: true, skipAutoOpen: true });
-        }
+        if (doc) continue;
+        inverse.unshift({ type: "create", id: entry.id, sceneId: step.sceneId });
+        await collaborativeCreate(entry.data, { keepId: true, ibUndo: true, skipAutoOpen: true });
       }
     }
   } finally {
     undoing = false;
   }
+  return { sceneId: step.sceneId, at: Date.now(), entries: inverse };
+}
+
+function stepLabel(step, inverse = false) {
   const kinds = new Set(step.entries.map((e) => e.type));
-  const label = kinds.has("delete") ? STEP_LABEL.delete : kinds.has("create") ? STEP_LABEL.create : STEP_LABEL.update;
-  ui.notifications?.info(`Undone: ${label}`);
+  // Labels describe the user's original change
+  const del = inverse ? kinds.has("create") : kinds.has("delete");
+  const add = inverse ? kinds.has("delete") : kinds.has("create");
+  return del ? STEP_LABEL.delete : add ? STEP_LABEL.create : STEP_LABEL.update;
+}
+
+function takeLatest(stack) {
+  const sceneId = canvas.scene?.id;
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (stack[i].sceneId === sceneId) return stack.splice(i, 1)[0];
+  }
+  return null;
+}
+
+const STEP_LABEL = { create: "IB.Undo.NewNote", delete: "IB.Undo.DeletedNote", update: "IB.Undo.Change" };
+
+/** Undo the latest step on the current scene. Returns false when there is nothing to undo. */
+export async function undo() {
+  const step = takeLatest(steps);
+  if (!step) return false;
+  const inverse = await applyStep(step);
+  if (inverse.entries.length) redoSteps.push(inverse);
+  ui.notifications?.info(t("IB.Undo.Undone", { what: t(stepLabel(step)) }));
+  Hooks.callAll("investigationBoard.historyChanged", steps.length);
+  return true;
+}
+
+/** Redo the latest undone step on the current scene. Returns false when there is nothing to redo. */
+export async function redo() {
+  const step = takeLatest(redoSteps);
+  if (!step) return false;
+  const inverse = await applyStep(step);
+  if (inverse.entries.length) {
+    steps.push(inverse);
+    if (steps.length > MAX_STEPS) steps.shift();
+  }
+  ui.notifications?.info(t("IB.Undo.Redone", { what: t(stepLabel(step, true)) }));
   Hooks.callAll("investigationBoard.historyChanged", steps.length);
   return true;
 }

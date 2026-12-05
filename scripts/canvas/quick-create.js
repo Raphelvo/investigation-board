@@ -2,6 +2,7 @@ import { MODULE_ID } from "../config.js";
 import { InvestigationBoardState } from "../state.js";
 import { createNote, getNoteDimensions } from "../utils/creation-utils.js";
 import { getEffectiveScale } from "../utils/helpers.js";
+import { t, noteTypeLabel } from "../utils/i18n.js";
 
 /**
  * Create notes where you click, without going to the toolbar:
@@ -13,13 +14,13 @@ const DOUBLE_CLICK_MS = 400;
 const DOUBLE_CLICK_PX = 6;
 
 export const QUICK_TYPES = [
-  { type: "sticky", label: "Sticky Note", icon: "fa-sticky-note" },
-  { type: "photo", label: "Photo Note", icon: "fa-camera-retro" },
-  { type: "index", label: "Index Card", icon: "fa-id-card" },
-  { type: "timeline", label: "Timeline", icon: "fa-timeline" },
-  { type: "handout", label: "Handout", icon: "fa-file-image" },
-  { type: "media", label: "Media Note", icon: "fa-cassette-tape" },
-  { type: "pin", label: "Pin", icon: "fa-thumbtack" },
+  { type: "sticky", icon: "fa-sticky-note" },
+  { type: "photo", icon: "fa-camera-retro" },
+  { type: "index", icon: "fa-id-card" },
+  { type: "timeline", icon: "fa-timeline" },
+  { type: "handout", icon: "fa-file-image" },
+  { type: "media", icon: "fa-cassette-tape" },
+  { type: "pin", icon: "fa-thumbtack" },
 ];
 
 /** True when any note (pins and locked ones included) covers this world point. */
@@ -62,10 +63,11 @@ export function showCreateMenu(clientX, clientY, point) {
 
   const title = document.createElement("div");
   title.className = "ib-create-menu-title";
-  title.textContent = "New here";
+  title.textContent = t("IB.QuickCreate.Title");
   menu.appendChild(title);
 
-  for (const { type, label, icon } of QUICK_TYPES) {
+  for (const { type, icon } of QUICK_TYPES) {
+    const label = noteTypeLabel(type);
     const item = document.createElement("div");
     item.className = "ib-context-menu-item";
     item.dataset.type = type;
@@ -81,12 +83,12 @@ export function showCreateMenu(clientX, clientY, point) {
 
   const onDown = (e) => { if (!menu.contains(e.target)) close(); };
   const onKey = (e) => { if (e.key === "Escape") close(); };
-  const t = setTimeout(() => {
+  const timer = setTimeout(() => {
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("keydown", onKey, true);
   }, 0);
   function close() {
-    clearTimeout(t);
+    clearTimeout(timer);
     document.removeEventListener("pointerdown", onDown, true);
     document.removeEventListener("keydown", onKey, true);
     menu.remove();

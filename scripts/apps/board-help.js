@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../config.js";
+import { t } from "../utils/i18n.js";
 
 /**
  * Built-in help: a panel listing every gesture and shortcut of the board.
@@ -7,30 +8,31 @@ import { MODULE_ID } from "../config.js";
  */
 
 export const HELP_SECTIONS = [
-  ["Create", [
-    ["Double-click an empty spot", "New sticky note there"],
-    ["Right-click an empty spot", "Choose the kind of note to create there"],
-    ["Toolbar buttons (left)", "Sticky, photo, index card, timeline, media, pin…"],
+  ["IB.Help.Section.Create", [
+    ["IB.Help.DoubleClickEmpty", "IB.Help.NewStickyThere"],
+    ["IB.Help.RightClickEmpty", "IB.Help.ChooseKind"],
+    ["IB.Help.ToolbarButtons", "IB.Help.ToolbarTypes"],
   ]],
-  ["Notes", [
-    ["Drag", "Move"],
-    ["Double-click", "Look at the note up close"],
-    ["Right-click", "Menu: edit, focus, stamp, send to back, hide…"],
-    ["Alt + wheel", "Make bigger / smaller"],
-    ["Alt + Shift + wheel", "Turn"],
+  ["IB.Help.Section.Notes", [
+    ["IB.Help.Drag", "IB.Help.Move"],
+    ["IB.Help.DoubleClick", "IB.Help.LookClose"],
+    ["IB.Help.RightClick", "IB.Help.NoteMenu"],
+    ["IB.Help.AltWheel", "IB.Help.Resize"],
+    ["IB.Help.AltShiftWheel", "IB.Help.Turn"],
   ]],
-  ["Strings", [
-    ["Click a pin, then another note's pin", "Pull a string between them"],
-    ["Right-click a string", "Colour, text on tape, arrow, hypothesis, remove"],
-    ["Shift + drag a pin", "Move the pin on its note"],
+  ["IB.Help.Section.Strings", [
+    ["IB.Help.ClickPins", "IB.Help.PullString"],
+    ["IB.Help.RightClickString", "IB.Help.StringMenu"],
+    ["IB.Help.ShiftDragPin", "IB.Help.MovePin"],
   ]],
-  ["Focus", [
-    ["F over a note", "Only this note and its neighbours stay visible (again: leave)"],
-    ["Ctrl + wheel", "One more / one less rank of neighbours"],
-    ["Esc", "Leave focus"],
+  ["IB.Help.Section.Focus", [
+    ["IB.Help.FKey", "IB.Help.FocusWhat"],
+    ["IB.Help.CtrlWheel", "IB.Help.RankWhat"],
+    ["IB.Help.Esc", "IB.Help.LeaveFocus"],
   ]],
-  ["Undo", [
-    ["Ctrl + Z, or the ↶ button", "Undo your last change on this scene"],
+  ["IB.Help.Section.Undo", [
+    ["IB.Help.UndoKey", "IB.Help.UndoWhat"],
+    ["IB.Help.RedoKey", "IB.Help.RedoWhat"],
   ]],
 ];
 
@@ -48,25 +50,25 @@ export function openHelp() {
   panel.id = "ib-board-help";
   const sections = HELP_SECTIONS.map(([title, rows]) => `
     <section>
-      <h3>${title}</h3>
-      <table>${rows.map(([how, what]) => `<tr><th>${how}</th><td>${what}</td></tr>`).join("")}</table>
+      <h3>${t(title)}</h3>
+      <table>${rows.map(([how, what]) => `<tr><th>${t(how)}</th><td>${t(what)}</td></tr>`).join("")}</table>
     </section>`).join("");
   panel.innerHTML = `
     <header>
-      <span><i class="fas fa-circle-question"></i> Investigation Board — how to</span>
-      <button type="button" class="ib-help-close" aria-label="Close"><i class="fas fa-times"></i></button>
+      <span><i class="fas fa-circle-question"></i> ${t("IB.Help.Title")}</span>
+      <button type="button" class="ib-help-close" aria-label="${t("IB.Common.Close")}"><i class="fas fa-times"></i></button>
     </header>
     <div class="ib-help-body">${sections}</div>`;
   document.body.appendChild(panel);
 
   const onDown = (e) => { if (!panel.contains(e.target)) close(); };
   const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
-  const t = setTimeout(() => {
+  const timer = setTimeout(() => {
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("keydown", onKey, true);
   }, 0);
   function close() {
-    clearTimeout(t);
+    clearTimeout(timer);
     document.removeEventListener("pointerdown", onDown, true);
     document.removeEventListener("keydown", onKey, true);
     panel.remove();
@@ -88,5 +90,5 @@ export function maybeShowHelpHint() {
     if (game.settings.get(MODULE_ID, "helpHintShown")) return;
     game.settings.set(MODULE_ID, "helpHintShown", true);
   } catch { return; }
-  ui.notifications?.info("Investigation Board: the ? button (or Shift + H) lists every gesture and shortcut.");
+  ui.notifications?.info(t("IB.Help.Hint"));
 }

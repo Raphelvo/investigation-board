@@ -2,6 +2,12 @@
 
 Les versions précédentes sont celles du module original : voir ses [releases](https://github.com/mordachai/investigation-board/releases).
 
+## 5.18.0
+
+- Rétablir : Ctrl + Y (ou Ctrl + Maj + Z) ou le bouton ↷ refait ce qui vient d'être annulé.
+- Traduction française complète du module (menus, fenêtres, réglages, Dossier d'enquête, cartes, indices, aide). Le module suit la langue de Foundry.
+- 105 tests.
+
 ## 5.17.0
 
 - Double-clic sur un endroit vide du tableau : nouveau post-it à cet endroit.

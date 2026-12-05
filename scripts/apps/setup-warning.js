@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../config.js";
+import { t } from "../utils/i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -17,21 +18,21 @@ const PLAYER_ROLES = [
 const PERMISSIONS = [
   {
     key: "DRAWING_CREATE",
-    label: "Use Drawing Tools",
-    hint: "Create, move, edit and connect notes. Safe.",
+    label: "IB.Setup.DrawingCreate",
+    hint: "IB.Setup.DrawingCreateHint",
     recommended: true,
   },
   {
     key: "FILES_BROWSE",
-    label: "Browse Files",
-    hint: "Pick any file on your server. Leave off unless needed.",
+    label: "IB.Setup.FilesBrowse",
+    hint: "IB.Setup.FilesBrowseHint",
     recommended: false,
     risky: true,
   },
   {
     key: "FILES_UPLOAD",
-    label: "Upload Files",
-    hint: "Paste or drop own images. Writes to your server.",
+    label: "IB.Setup.FilesUpload",
+    hint: "IB.Setup.FilesUploadHint",
     recommended: false,
     risky: true,
   },
@@ -63,7 +64,7 @@ export class SetupWarningDialog extends HandlebarsApplicationMixin(ApplicationV2
     tag: "div",
     classes: ["ib-setup-warning-app"],
     window: {
-      title: "Investigation Board: Player Setup",
+      title: "IB.Window.PlayerSetup",
       resizable: false,
       minimizable: false,
     },
@@ -113,7 +114,7 @@ export class SetupWarningDialog extends HandlebarsApplicationMixin(ApplicationV2
           await SetupWarningDialog.#setPermission(input.dataset.permission, input.checked);
         } catch (err) {
           console.error("Investigation Board: could not change permission", err);
-          ui.notifications.error(`Investigation Board: could not change permission (${err.message})`);
+          ui.notifications.error(t("IB.Notify.PermissionFailed", { error: err.message }));
         }
         this.render();
       });

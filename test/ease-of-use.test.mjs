@@ -303,3 +303,72 @@ test("the help hint is shown once per user", async () => {
   assert.equal(shown.length, 1);
   assert.match(shown[0], /\?/);
 });
+
+// --- Redo ------------------------------------------------------------------------------
+
+test("redo puts back what undo removed, for moves, new notes and deletions", async () => {
+  const p = await addNote({ x: 0, y: 0 });
+  await sock.collaborativeUpdate(p.document.id, { x: 150 });
+  await history.undo();
+  assert.equal(p.document.x, 0);
+  assert.equal(history.redoCount(), 1);
+  assert.equal(await history.redo(), true);
+  assert.equal(p.document.x, 150);
+  assert.equal(history.undoCount(), 1, "redone change can be undone again");
+  await history.undo();
+  assert.equal(p.document.x, 0);
+
+  await wait(history.BATCH_MS + 20);
+  await qc.createNoteAt("sticky", { x: 900, y: 900 });
+  await settle();
+  const id = notes().find((n) => n !== p).document.id;
+  await history.undo();
+  await settle();
+  assert.equal(canvas.drawings.get(id), undefined);
+  await history.redo();
+  await settle();
+  assert.ok(canvas.drawings.get(id), "same note back, same id");
+
+  await wait(history.BATCH_MS + 20);
+  await sock.collaborativeDelete(id);
+  await settle();
+  await history.undo();
+  await settle();
+  assert.ok(canvas.drawings.get(id));
+  await history.redo();
+  await settle();
+  assert.equal(canvas.drawings.get(id), undefined, "deleted again");
+});
+
+test("redo also restores fields that undo removed", async () => {
+  const p = await addNote({ flags: { text: "a" } });
+  await sock.collaborativeUpdate(p.document.id, { [`flags.${MODULE_ID}.textPosition`]: "top" });
+  await history.undo();
+  assert.equal("textPosition" in p.document.flags[MODULE_ID], false);
+  await history.redo();
+  assert.equal(p.document.flags[MODULE_ID].textPosition, "top");
+});
+
+test("a new change after undo ends the redo chain", async () => {
+  const p = await addNote({ x: 0 });
+  await sock.collaborativeUpdate(p.document.id, { x: 100 });
+  await history.undo();
+  assert.equal(history.redoCount(), 1);
+  await sock.collaborativeUpdate(p.document.id, { y: 500 });
+  assert.equal(history.redoCount(), 0);
+  assert.equal(await history.redo(), false);
+});
+
+test("Ctrl+Y / Ctrl+Shift+Z and a toolbar button for redo", async () => {
+  const calls = [];
+  const realRegister = game.keybindings.register;
+  game.keybindings.register = (ns, key, cfg) => calls.push([key, cfg]);
+  await Hooks.callAll("init");
+  game.keybindings.register = realRegister;
+  const redoKey = calls.find(([k]) => k === "redoBoard")?.[1];
+  assert.deepEqual(redoKey.editable, [{ key: "KeyY", modifiers: ["Control"] }, { key: "KeyZ", modifiers: ["Control", "Shift"] }]);
+  assert.equal(redoKey.onDown(), false, "nothing to redo: left to Foundry");
+  const controls = { drawings: { tools: {} } };
+  await Hooks.callAll("getSceneControlButtons", controls);
+  assert.ok(controls.drawings.tools.redoBoard);
+});

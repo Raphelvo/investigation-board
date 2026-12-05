@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../config.js";
 import { InvestigationBoardState } from "../state.js";
+import { t } from "../utils/i18n.js";
 
 /**
  * Focus mode (per client): one note and its neighbours up to N strings away stay
@@ -120,7 +121,7 @@ export function toggleFocusOnHovered() {
 function noteLabel(id) {
   const doc = canvas.drawings?.get(id)?.document;
   const data = doc?.flags?.[MODULE_ID];
-  const text = (data?.type === "document" ? data.title : data?.text) || doc?.name || "Note";
+  const text = (data?.type === "document" ? data.title : data?.text) || doc?.name || t("IB.Sheet.Note");
   return text.split("\n")[0].slice(0, 40);
 }
 
@@ -132,13 +133,13 @@ export function updateBanner() {
     el.id = "ib-focus-banner";
     el.innerHTML = `<i class="fas fa-bullseye"></i> <span class="ib-focus-name"></span>
       <span class="ib-focus-rank"></span>
-      <span class="ib-focus-hint">Ctrl + wheel: ± rank · Esc: exit</span>
-      <button type="button" class="ib-focus-close" data-ib-tip="Exit focus"><i class="fas fa-times"></i></button>`;
+      <span class="ib-focus-hint">${t("IB.Focus.Hint")}</span>
+      <button type="button" class="ib-focus-close" data-ib-tip="${t("IB.Focus.Exit")}"><i class="fas fa-times"></i></button>`;
     el.querySelector(".ib-focus-close").addEventListener("click", () => clearFocus());
     document.body.appendChild(el);
   }
   el.querySelector(".ib-focus-name").textContent = noteLabel(focus.id);
-  el.querySelector(".ib-focus-rank").textContent = `rank ${focus.rank}`;
+  el.querySelector(".ib-focus-rank").textContent = t("IB.Focus.Rank", { n: focus.rank });
 }
 
 // ---------------------------------------------------------------------------

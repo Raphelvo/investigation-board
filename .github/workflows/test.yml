@@ -35,7 +35,7 @@ jobs:
       - name: Check module.json
         run: |
           jq -e '.id and .version and .compatibility.minimum and (.esmodules | length > 0)' module.json > /dev/null
-          for f in $(jq -r '.esmodules[], .styles[].src' module.json); do
+          for f in $(jq -r '.esmodules[], .styles[].src, (.languages // [])[].path' module.json); do
             test -f "$f" || { echo "module.json points to a missing file: $f"; exit 1; }
           done
 

@@ -12,6 +12,28 @@
  */
 import { JSDOM } from "jsdom";
 
+// Real translations from lang/*.json: localize returns the text (or the key, like Foundry), format fills {x}.
+import { readFileSync as __readLang } from "node:fs";
+const __langCache = {};
+function __loadLang(lang) {
+  return (__langCache[lang] ??= JSON.parse(__readLang(new URL(`../lang/${lang}.json`, import.meta.url), "utf8")));
+}
+export function makeI18n(lang) {
+  const i18n = {
+    lang,
+    translations: __loadLang(lang),
+    has: (key) => key in i18n.translations,
+    localize: (key) => i18n.translations[key] ?? key,
+    format: (key, data = {}) => i18n.localize(key).replace(/\{(\w+)\}/g, (m, k) => (k in data ? String(data[k]) : m)),
+  };
+  return i18n;
+}
+export function setLanguage(lang) {
+  globalThis.game.i18n.lang = lang;
+  globalThis.game.i18n.translations = __loadLang(lang);
+}
+
+
 // ---------------------------------------------------------------------------
 // Browser
 // ---------------------------------------------------------------------------
@@ -296,7 +318,7 @@ globalThis.game = {
   items: new Collection(),
   journal: new Collection(),
   playlists: new Collection(),
-  i18n: { lang: "en", localize: (s) => s, format: (s) => s },
+  i18n: makeI18n("en"),
   modules: { get: () => ({ api: null }) },
   socket: { on() {}, emit() {} },
   ready: true,

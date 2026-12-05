@@ -25,6 +25,8 @@ Version de Foundry requise : v14.
 
 - **Créer là où on clique** : double-clic sur un endroit vide du tableau → un post-it apparaît à cet endroit. Clic droit sur un endroit vide → un petit menu pour choisir le type de note (post-it, photo, fiche, frise, document image, média, punaise), créée à cet endroit.
 - **Annuler** : **Ctrl + Z** ou le bouton ↶ de la barre d'outils annule ta dernière modification sur la scène : note créée, déplacée, agrandie, tournée, modifiée, supprimée, fil ajouté ou recoloré. Chacun annule ses propres modifications, joueurs compris. Une note supprimée revient avec ses fils.
+- **Rétablir** : **Ctrl + Y** (ou **Ctrl + Maj + Z**) ou le bouton ↷ refait ce que tu viens d'annuler. Une nouvelle modification efface ce qui restait à rétablir.
+- **En français** : tout le module (menus, fenêtres, réglages, Dossier d'enquête, cartes, aide) est traduit. Il suit la langue choisie dans Foundry (**Paramètres → Langue**) ; en anglais, rien ne change.
 - **Aide intégrée** : le bouton **?** de la barre d'outils (ou **Maj + H**) affiche tous les gestes et raccourcis. Un message l'indique la première fois qu'on ouvre le tableau.
 
 ### Taille, rotation et texte des notes
@@ -74,6 +76,7 @@ Version de Foundry requise : v14.
 | Nouveau post-it à cet endroit | Double-clic sur un endroit vide |
 | Choisir le type de note à créer | Clic droit sur un endroit vide |
 | Annuler la dernière modification | Ctrl + Z (ou bouton ↶) |
+| Rétablir | Ctrl + Y ou Ctrl + Maj + Z (ou bouton ↷) |
 | Aide (tous les gestes) | Maj + H (ou bouton ?) |
 | Agrandir / réduire une note | Alt + molette au-dessus de la note |
 | Tourner une note | Alt + Maj + molette |
@@ -83,21 +86,22 @@ Version de Foundry requise : v14.
 | Couleur, scotch, flèche, hypothèse d'un fil | Clic droit sur le fil |
 | Valider le texte du scotch | Entrée |
 
-Les touches (F, Échap, Ctrl + Z, Maj + H) se changent dans **Configurer les contrôles** de Foundry.
+Les touches (F, Échap, Ctrl + Z, Ctrl + Y, Maj + H) se changent dans **Configurer les contrôles** de Foundry.
 
 ## Réglages ajoutés
 
-Dans **Paramètres → Configurer les paramètres → Investigation Board** :
+Dans **Paramètres → Configurer les paramètres → Investigation Board** (noms affichés quand Foundry est en français) :
 
 | Réglage | Portée | Par défaut | Effet |
 |---|---|---|---|
-| Auto-fit Note Text | monde | activé | Le texte long rétrécit au lieu d'être coupé |
-| Grow Notes to Fit Text | monde | activé | La note s'agrandit pour garder la taille de police choisie |
-| Pick Yarn Color After Connecting | chaque joueur | activé | Palette de couleur après avoir tiré un fil |
+| Ajuster le texte à la note | monde | activé | Le texte long rétrécit au lieu d'être coupé |
+| Agrandir la note pour son texte | monde | activé | La note s'agrandit pour garder la taille de police choisie |
+| Choisir la couleur après avoir tendu un fil | chaque joueur | activé | Palette de couleur après avoir tiré un fil |
 
 ## Pour les développeurs
 
 - **Tests** : `npm ci` puis `npm test`. Les tests tournent sous Node, avec Foundry simulé (`test/foundry-mock.mjs`). La fenêtre d'édition y est affichée à partir de son vrai modèle Handlebars.
+- **Traductions** : `lang/en.json` et `lang/fr.json` (mêmes clés `IB.*`). Dans le code, `t("IB.…")` (`scripts/utils/i18n.js`) ; dans les modèles, `{{localize "IB.…"}}`. Le test `i18n` vérifie que chaque clé utilisée existe dans les deux langues, avec les mêmes `{variables}`.
 - **CI** : à chaque push et pull request, GitHub vérifie la syntaxe, `module.json` et lance les tests (`.github/workflows/test.yml`).
 - **Publication** : changer `version` dans `module.json` et pousser sur `main`. Le workflow `release.yml` relance les tests, compile le compendium et publie la version. Si un test échoue, rien n'est publié.
 - **Détails techniques** : voir `CLAUDE.md`, section « Auto-fit Text and Note Size slider (fork) ».

@@ -1,20 +1,20 @@
 <div class="ib-appearance ib-dialog">
 
   <div class="form-group">
-    <label>Board Theme</label>
+    <label>{{localize "IB.Appearance.BoardTheme"}}</label>
     <select name="boardTheme" data-action="board-theme-change">
       {{#each boardThemeChoices}}
         <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
       {{/each}}
     </select>
-    <p class="hint">Switching theme also updates the Pin/Stamp Images Folders and Connection Line Style below to that theme's defaults.</p>
+    <p class="hint">{{localize "IB.Appearance.SwitchingThemeAlsoUpdatesThePin"}}</p>
   </div>
 
   <fieldset class="ib-defaults-fieldset">
-    <legend>Text</legend>
+    <legend>{{localize "IB.Appearance.Text"}}</legend>
 
     <div class="form-group">
-      <label>Font</label>
+      <label>{{localize "IB.Appearance.Font"}}</label>
       <select name="font">
         {{#each fontChoices}}
           <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
@@ -22,17 +22,17 @@
       </select>
     </div>
     <div class="form-group">
-      <label>Base Font Size <span class="units">px</span></label>
+      <label>{{localize "IB.Appearance.BaseFontSize"}} <span class="units">px</span></label>
       <input type="number" name="baseFontSize" value="{{baseFontSize}}" min="8" max="48" step="1">
     </div>
 
   </fieldset>
 
   <fieldset class="ib-defaults-fieldset">
-    <legend>Colors</legend>
+    <legend>{{localize "IB.Appearance.Colors"}}</legend>
 
     <div class="form-group">
-      <label>Default Note Color</label>
+      <label>{{localize "IB.Appearance.DefaultNoteColor"}}</label>
       <select name="defaultNoteColor">
         {{#each noteColorChoices}}
           <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
@@ -40,7 +40,7 @@
       </select>
     </div>
     <div class="form-group">
-      <label>Default Ink Color</label>
+      <label>{{localize "IB.Appearance.DefaultInkColor"}}</label>
       <select name="defaultInkColor">
         {{#each inkColorChoices}}
           <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
@@ -48,7 +48,7 @@
       </select>
     </div>
     <div class="form-group">
-      <label>Pins</label>
+      <label>{{localize "IB.Appearance.Pins"}}</label>
       <select name="pinColor">
         {{#each pinColorChoices}}
           <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
@@ -56,48 +56,48 @@
       </select>
     </div>
     <div class="form-group">
-      <label>Pin Images Folder</label>
+      <label>{{localize "IB.Appearance.PinImagesFolder"}}</label>
       <div class="file-picker">
         <input type="text" name="pinImagesFolder" value="{{pinImagesFolder}}" placeholder="modules/investigation-board/assets/pins" />
-        <button type="button" data-action="browse-pins" title="Browse folder">
+        <button type="button" data-action="browse-pins" title="{{localize 'IB.Appearance.BrowseFolder'}}">
           <i class="fas fa-folder-open"></i>
         </button>
       </div>
-      <p class="hint">Folder containing .webp/.png images. Change to switch pin sets (e.g. nails).</p>
+      <p class="hint">{{localize "IB.Appearance.FolderContainingWebpPngImagesChange"}}</p>
     </div>
 
   </fieldset>
 
   <fieldset class="ib-defaults-fieldset">
-    <legend>Stamps</legend>
+    <legend>{{localize "IB.Appearance.Stamps"}}</legend>
 
     <div class="form-group">
-      <label>Stamp Tint Color</label>
+      <label>{{localize "IB.Appearance.StampTintColor"}}</label>
       <input type="color" name="stampTint" value="{{stampTint}}">
-      <p class="hint">Tint applied to all stamps. Works best with white-on-transparent images.</p>
+      <p class="hint">{{localize "IB.Appearance.TintAppliedToAllStampsWorks"}}</p>
     </div>
     <div class="form-group">
-      <label>Stamp Images Folder</label>
+      <label>{{localize "IB.Appearance.StampImagesFolder"}}</label>
       <div class="file-picker">
         <input type="text" name="stampImagesFolder" value="{{stampImagesFolder}}" placeholder="modules/investigation-board/assets/stamps" />
-        <button type="button" data-action="browse-stamps" title="Browse folder">
+        <button type="button" data-action="browse-stamps" title="{{localize 'IB.Appearance.BrowseFolder'}}">
           <i class="fas fa-folder-open"></i>
         </button>
       </div>
-      <p class="hint">Folder containing .webp/.png stamp images. Change to use a custom stamp set.</p>
+      <p class="hint">{{localize "IB.Appearance.FolderContainingWebpPngStampImages"}}</p>
     </div>
 
   </fieldset>
 
   <fieldset class="ib-defaults-fieldset">
-    <legend>Connections</legend>
+    <legend>{{localize "IB.Appearance.Connections"}}</legend>
 
     <div class="form-group">
-      <label>Line Width <span class="units">px</span></label>
+      <label>{{localize "IB.Appearance.LineWidth"}} <span class="units">px</span></label>
       <input type="number" name="connectionLineWidth" value="{{connectionLineWidth}}" min="1" max="30" step="1">
     </div>
     <div class="form-group">
-      <label>Line Style</label>
+      <label>{{localize "IB.Appearance.LineStyle"}}</label>
       <select name="connectionLineStyle">
         {{#each connectionLineStyleChoices}}
           <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
@@ -108,8 +108,8 @@
   </fieldset>
 
   <footer class="ib-defaults-footer">
-    <button type="button" data-action="save"><i class="fas fa-save"></i> Save</button>
-    <button type="button" data-action="cancel"><i class="fas fa-times"></i> Cancel</button>
+    <button type="button" data-action="save"><i class="fas fa-save"></i> {{localize "IB.Common.Save"}}</button>
+    <button type="button" data-action="cancel"><i class="fas fa-times"></i> {{localize "IB.Common.Cancel"}}</button>
   </footer>
 
 </div>

@@ -99,15 +99,15 @@ export const VIDEO_EXTENSIONS = ['mp4', 'webm', 'webp'];
 
 export const DOC_BACKGROUNDS = {
   parchment: {
-    label: 'Parchment',
+    label: "IB.Doc.Parchment",
     path: 'modules/investigation-board/assets/doc_parchment.webp',
   },
   oldpaper: {
-    label: 'Old Paper',
+    label: "IB.Doc.OldPaper",
     path: 'modules/investigation-board/assets/doc_old.webp',
   },
   whitepaper: {
-    label: 'White Paper',
+    label: "IB.Doc.WhitePaper",
     path: 'modules/investigation-board/assets/doc_white.webp',
   },
 };
@@ -130,7 +130,7 @@ export const DEFAULT_CONNECTION_LINE_STYLE = 'yarn';
  */
 export const THEME_ASSETS = {
   classic: {
-    label: 'Classic (Corkboard)',
+    label: "IB.Theme.Classic",
     noteBackgrounds: {
       sticky: 'modules/investigation-board/assets/note_white.webp',
       photo: 'modules/investigation-board/assets/photoFrame.webp',
@@ -147,7 +147,7 @@ export const THEME_ASSETS = {
     defaultFont: 'Rock Salt',
   },
   scifi: {
-    label: 'Sci-Fi (Holo)',
+    label: "IB.Theme.SciFi",
     noteBackgrounds: {
       sticky: 'modules/investigation-board/assets/themes/scifi/note_holo.webp',
       photo: 'modules/investigation-board/assets/themes/scifi/photo_frame.webp',
@@ -155,15 +155,15 @@ export const THEME_ASSETS = {
     },
     docBackgrounds: {
       parchment: {
-        label: 'Terminal',
+        label: "IB.Doc.Terminal",
         path: 'modules/investigation-board/assets/themes/scifi/doc_terminal.webp',
       },
       oldpaper: {
-        label: 'Hologram',
+        label: "IB.Doc.Hologram",
         path: 'modules/investigation-board/assets/themes/scifi/doc_hologram.webp',
       },
       whitepaper: {
-        label: 'Dataslate',
+        label: "IB.Doc.Dataslate",
         path: 'modules/investigation-board/assets/themes/scifi/doc_dataslate.webp',
       },
     },
@@ -233,7 +233,7 @@ export const EFFECT_DEFAULTS = {
 
 export const VIDEO_FORMATS = {
   cctv: {
-    label: 'CCTV Footage',
+    label: "IB.Video.Format.cctv",
     icon: 'fas fa-camera-cctv',
     aspectRatio: 4 / 3,
     padding: { top: 40, right: 30, bottom: 30, left: 30 },
@@ -246,7 +246,7 @@ export const VIDEO_FORMATS = {
     },
   },
   crt: {
-    label: 'CRT Monitor',
+    label: "IB.Video.Format.crt",
     icon: 'fas fa-tv',
     aspectRatio: 4 / 3,
     padding: { top: 40, right: 30, bottom: 30, left: 30 },
@@ -260,7 +260,7 @@ export const VIDEO_FORMATS = {
     },
   },
   flatscreen: {
-    label: 'Flat Screen',
+    label: "IB.Video.Format.flatscreen",
     icon: 'fas fa-display',
     aspectRatio: 16 / 9,
     padding: { top: 20, right: 20, bottom: 20, left: 20 },
@@ -274,7 +274,7 @@ export const VIDEO_FORMATS = {
     },
   },
   filmProjector: {
-    label: 'Film Projector',
+    label: "IB.Video.Format.filmProjector",
     icon: 'fas fa-film',
     aspectRatio: 4 / 3,
     padding: { top: 50, right: 40, bottom: 50, left: 40 },
@@ -288,7 +288,7 @@ export const VIDEO_FORMATS = {
     },
   },
   cellphone: {
-    label: 'Cellphone',
+    label: "IB.Video.Format.cellphone",
     icon: 'fas fa-mobile-screen',
     aspectRatio: 9 / 16,
     padding: { top: 60, right: 20, bottom: 80, left: 20 },

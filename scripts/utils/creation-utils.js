@@ -1,4 +1,5 @@
-import { MODULE_ID, FONTS, NOTE_TYPE_LABELS } from "../config.js";
+import { MODULE_ID, FONTS } from "../config.js";
+import { t, noteTypeLabel } from "./i18n.js";
 import { InvestigationBoardState } from "../state.js";
 import { getActorDisplayName, getEffectiveScale, getActiveTheme, getDefaultInk } from "./helpers.js";
 import { collaborativeCreate, collaborativeCreateMany, collaborativeUpdate } from "./socket-handler.js";
@@ -120,7 +121,7 @@ function buildNoteCreateData({ x, y, width, height, fillColor, fillAlpha, flags 
   // note is identifiable by content in Foundry's Drawings sidebar list instead of
   // showing a raw ID. Handout/pin have no text field — fall back to the type label.
   const name = (flags.type === "document" ? flags.title : flags.text)?.trim()
-    || NOTE_TYPE_LABELS[flags.type]
+    || noteTypeLabel(flags.type)
     || "";
 
   return {
@@ -220,7 +221,7 @@ async function reframe(flags, frame, { x, y, width, height }, scale = 1) {
     width: size.width,
     height: size.height,
     fillAlpha: frame === "handout" ? 0.001 : 1,
-    name: frame === "photo" ? (changes.text || NOTE_TYPE_LABELS.photo) : NOTE_TYPE_LABELS.handout,
+    name: frame === "photo" ? (changes.text || noteTypeLabel("photo")) : noteTypeLabel("handout"),
     flags: changes,
   };
 }
@@ -264,7 +265,7 @@ export async function swapNoteFrame(drawingDoc) {
 export async function createNote(noteType, { x = null, y = null } = {}) {
   const scene = canvas.scene;
   if (!scene) {
-    console.error("Cannot create note: No active scene.");
+    console.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -366,7 +367,7 @@ export async function createNote(noteType, { x = null, y = null } = {}) {
 export async function createPhotoNoteFromActor(actor, isUnknown = false, { x: dropX = null, y: dropY = null, frame = null } = {}) {
   const scene = canvas.scene;
   if (!scene) {
-    ui.notifications.error("Cannot create note: No active scene.");
+    ui.notifications.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -414,7 +415,7 @@ export async function createPhotoNoteFromActor(actor, isUnknown = false, { x: dr
 export async function createPhotoNoteFromScene(targetScene, { x: dropX = null, y: dropY = null, frame = null } = {}) {
   const scene = canvas.scene;
   if (!scene) {
-    ui.notifications.error("Cannot create note: No active scene.");
+    ui.notifications.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -425,7 +426,7 @@ export async function createPhotoNoteFromScene(targetScene, { x: dropX = null, y
   const x = (dropX ?? viewCenter.x) - (photoW * sceneScale) / 2;
   const y = (dropY ?? viewCenter.y) - (height * sceneScale) / 2;
 
-  const displayName = targetScene.navName || targetScene.name || "Unknown Location";
+  const displayName = targetScene.navName || targetScene.name || t("IB.Notify.UnknownLocation");
   const imagePath = targetScene.background?.src || "modules/investigation-board/assets/placeholder.webp";
 
   const extraFlags = {
@@ -456,7 +457,7 @@ export async function createPhotoNoteFromScene(targetScene, { x: dropX = null, y
 export async function createHandoutNoteFromPage(page, { x: dropX = null, y: dropY = null, frame = null } = {}) {
   const scene = canvas.scene;
   if (!scene) {
-    ui.notifications.error("Cannot create note: No active scene.");
+    ui.notifications.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -490,7 +491,7 @@ export async function createHandoutNoteFromPage(page, { x: dropX = null, y: drop
 export async function createMediaNoteFromSound(sound) {
   const scene = canvas.scene;
   if (!scene) {
-    ui.notifications.error("Cannot create note: No active scene.");
+    ui.notifications.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -525,7 +526,7 @@ export async function createMediaNoteFromSound(sound) {
 export async function createPhotoNoteFromItem(item, { x: dropX = null, y: dropY = null, frame = null } = {}) {
   const scene = canvas.scene;
   if (!scene) {
-    ui.notifications.error("Cannot create note: No active scene.");
+    ui.notifications.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -536,7 +537,7 @@ export async function createPhotoNoteFromItem(item, { x: dropX = null, y: dropY 
   const x = (dropX ?? viewCenter.x) - (photoW * sceneScale) / 2;
   const y = (dropY ?? viewCenter.y) - (height * sceneScale) / 2;
 
-  const displayName = item.name || "Unknown Item";
+  const displayName = item.name || t("IB.Notify.UnknownItem");
   const imagePath = item.img || "modules/investigation-board/assets/placeholder.webp";
 
   const extraFlags = {
@@ -579,7 +580,7 @@ export async function importFolderAsNotes(folder) {
   }
 
   if (documents.length === 0) {
-    ui.notifications.warn(`Investigation Board: No ${type === "Playlist" ? "sounds" : "items"} found in folder "${folder.name}".`);
+    ui.notifications.warn(t(type === "Playlist" ? "IB.Import.NoSoundsInFolder" : "IB.Import.NoItemsInFolder", { folder: folder.name }));
     return;
   }
 
@@ -587,22 +588,22 @@ export async function importFolderAsNotes(folder) {
   const isPlaylistFolder = type === "Playlist";
   
   const result = await foundry.applications.api.DialogV2.wait({
-    window: { title: `Bulk Import: ${folder.name}` },
+    window: { title: t("IB.Import.Title", { name: folder.name }) },
     content: `
-      <p>Do you want to import all <b>${documents.length}</b> ${isPlaylistFolder ? "sounds" : "items"} from the folder "<b>${folder.name}</b>" as investigation notes?</p>
+      <p>${t(isPlaylistFolder ? "IB.Import.AskFolderSounds" : "IB.Import.AskFolderItems", { n: documents.length, folder: folder.name })}</p>
       ${isPlaylistFolder ? `
         <div class="form-group" style="margin-top: 10px;">
           <label class="checkbox">
-            <input type="checkbox" name="applyLoFi" checked> Apply lo-fi sound effects to all
+            <input type="checkbox" name="applyLoFi" checked> ${t("IB.Import.LoFi")}
           </label>
         </div>
       ` : ""}
-      <p>They will be placed in a grid starting from the center of the screen.</p>
+      <p>${t("IB.Import.Grid")}</p>
     `,
     classes: ["investigation-board-dialog"],
     buttons: [{
       action: "import",
-      label: "Import",
+      label: t("IB.Import.Import"),
       default: true,
       callback: (event, button, dialog) => {
         const applyLoFi = isPlaylistFolder ? dialog.element.querySelector('input[name="applyLoFi"]')?.checked : false;
@@ -613,7 +614,7 @@ export async function importFolderAsNotes(folder) {
       }
     }, {
       action: "cancel",
-      label: "Cancel",
+      label: t("IB.Common.Cancel"),
       callback: () => ({ confirmed: false })
     }],
     rejectClose: false,
@@ -666,7 +667,7 @@ export async function importFolderAsNotes(folder) {
         tint: "#ffffff"
       };
     } else if (type === "Item") {
-      const displayName = doc.name || "Unknown Item";
+      const displayName = doc.name || t("IB.Notify.UnknownItem");
       const imagePath = doc.img || "modules/investigation-board/assets/placeholder.webp";
       noteData = {
         type: "photo",
@@ -677,7 +678,7 @@ export async function importFolderAsNotes(folder) {
         tint: "#ffffff"
       };
     } else if (type === "Scene") {
-      const displayName = doc.navName || doc.name || "Unknown Location";
+      const displayName = doc.navName || doc.name || t("IB.Notify.UnknownLocation");
       const imagePath = doc.background?.src || "modules/investigation-board/assets/placeholder.webp";
       noteData = {
         type: "photo",
@@ -711,7 +712,7 @@ export async function importFolderAsNotes(folder) {
 
   if (createDataArray.length > 0) {
     await collaborativeCreateMany(createDataArray, { skipAutoOpen: true });
-    ui.notifications.info(`Investigation Board: Successfully imported ${createDataArray.length} notes.`);
+    ui.notifications.info(t("IB.Import.Done", { n: createDataArray.length }));
   }
 }
 
@@ -723,25 +724,25 @@ export async function importPlaylistAsNotes(playlist) {
   const documents = playlist.sounds.contents;
 
   if (documents.length === 0) {
-    ui.notifications.warn(`Investigation Board: No sounds found in playlist "${playlist.name}".`);
+    ui.notifications.warn(t("IB.Import.NoSoundsInPlaylist", { playlist: playlist.name }));
     return;
   }
 
   const result = await foundry.applications.api.DialogV2.wait({
-    window: { title: `Bulk Import: ${playlist.name}` },
+    window: { title: t("IB.Import.Title", { name: playlist.name }) },
     content: `
-      <p>Do you want to import all <b>${documents.length}</b> sounds from the playlist "<b>${playlist.name}</b>" as investigation notes?</p>
+      <p>${t("IB.Import.AskPlaylist", { n: documents.length, playlist: playlist.name })}</p>
       <div class="form-group" style="margin-top: 10px;">
         <label class="checkbox">
-          <input type="checkbox" name="applyLoFi" checked> Apply lo-fi sound effects to all
+          <input type="checkbox" name="applyLoFi" checked> ${t("IB.Import.LoFi")}
         </label>
       </div>
-      <p>They will be placed in a grid starting from the center of the screen.</p>
+      <p>${t("IB.Import.Grid")}</p>
     `,
     classes: ["investigation-board-dialog"],
     buttons: [{
       action: "import",
-      label: "Import",
+      label: t("IB.Import.Import"),
       default: true,
       callback: (event, button, dialog) => {
         return {
@@ -751,7 +752,7 @@ export async function importPlaylistAsNotes(playlist) {
       }
     }, {
       action: "cancel",
-      label: "Cancel",
+      label: t("IB.Common.Cancel"),
       callback: () => ({ confirmed: false })
     }],
     rejectClose: false,
@@ -801,7 +802,7 @@ export async function importPlaylistAsNotes(playlist) {
 
   if (createDataArray.length > 0) {
     await collaborativeCreateMany(createDataArray, { skipAutoOpen: true });
-    ui.notifications.info(`Investigation Board: Successfully imported ${createDataArray.length} notes.`);
+    ui.notifications.info(t("IB.Import.Done", { n: createDataArray.length }));
   }
 }
 
@@ -815,7 +816,7 @@ export async function importPlaylistAsNotes(playlist) {
 export async function createHandoutNoteFromImage(imagePath, { x: dropX = null, y: dropY = null } = {}) {
   const scene = canvas.scene;
   if (!scene) {
-    ui.notifications.error("Cannot create note: No active scene.");
+    ui.notifications.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -883,7 +884,7 @@ export async function createHandoutNoteFromImage(imagePath, { x: dropX = null, y
  */
 export async function createTextIndexFromPage(page) {
   const scene = canvas.scene;
-  if (!scene) { ui.notifications.error("Cannot create note: No active scene."); return; }
+  if (!scene) { ui.notifications.error(t("IB.Notify.NoScene")); return; }
 
   const body = stripHtml(page.text?.content || "");
   const text = page.name ? `${page.name}\n\n${body}` : body;
@@ -1072,7 +1073,7 @@ function splitHtmlIntoDocPages(sanitizedHtml, { titleStr, docW, docH, fontSize, 
  */
 export async function createDocNoteFromPage(page, background = "parchment") {
   const scene = canvas.scene;
-  if (!scene) { ui.notifications.error("Cannot create note: No active scene."); return; }
+  if (!scene) { ui.notifications.error(t("IB.Notify.NoScene")); return; }
 
   const body = sanitizeForPixiHtml(page.text?.content || "");
   const sceneScale = getEffectiveScale();
@@ -1161,7 +1162,7 @@ ${entry.text ?? ""}` : (entry.text ?? "");
  */
 export async function createNoteFromEntry(entry, { x: dropX = null, y: dropY = null, frame = null } = {}) {
   if (!canvas.scene) {
-    ui.notifications.error("Cannot create note: No active scene.");
+    ui.notifications.error(t("IB.Notify.NoScene"));
     return;
   }
 
@@ -1213,7 +1214,7 @@ export async function createNoteFromEntry(entry, { x: dropX = null, y: dropY = n
   } else if (entry.kind === "audio" || entry.kind === "video") {
     const video = entry.kind === "video";
     const src = entry.src ?? fromUuidSync(entry.sourceUuid, { strict: false })?.path;
-    if (!src) return ui.notifications.warn("Investigation Board: this clue has no media file.");
+    if (!src) return ui.notifications.warn(t("IB.Notify.ClueNoMedia"));
     const { width } = getNoteDimensions("media");
     const height = Math.round(width * (video ? 0.571 : 0.74));
     data = buildNoteCreateData({

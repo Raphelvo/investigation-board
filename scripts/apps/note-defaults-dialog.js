@@ -8,7 +8,7 @@ export class NoteDefaultsDialog extends HandlebarsApplicationMixin(ApplicationV2
     tag: "div",
     classes: ["ib-note-defaults-app"],
     window: {
-      title: "Investigation Board: Note Defaults",
+      title: "IB.Window.NoteDefaults",
       resizable: false,
     },
     position: {

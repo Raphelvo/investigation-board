@@ -1,4 +1,5 @@
 import { createNoteFromEntry } from "../utils/creation-utils.js";
+import { t as loc } from "../utils/i18n.js";
 import {
   KIND_ICONS, getEntries, getEntry, getGroups, collectNotes,
   addDocuments, updateEntry, removeEntry, moveEntry, setRevealed, markerInfo, cycleDiscovery,
@@ -24,9 +25,9 @@ const DROPPABLE = ["Actor", "Item", "Scene", "JournalEntry", "JournalEntryPage",
  * only "manual" lets rows be dragged into place — the others are computed.
  */
 const SORT_MODES = [
-  { id: "manual", icon: "fa-grip-lines", tooltip: "GM order (drag to reorder)" },
-  { id: "kind", icon: "fa-shapes", tooltip: "By type, then A–Z" },
-  { id: "alpha", icon: "fa-arrow-down-a-z", tooltip: "Alphabetical" },
+  { id: "manual", icon: "fa-grip-lines", tooltip: "IB.CaseFiles.Sort.manual" },
+  { id: "kind", icon: "fa-shapes", tooltip: "IB.CaseFiles.Sort.kind" },
+  { id: "alpha", icon: "fa-arrow-down-a-z", tooltip: "IB.CaseFiles.Sort.alpha" },
 ];
 
 const KIND_ORDER = ["actor", "item", "scene", "image", "text", "audio", "video"];
@@ -36,8 +37,8 @@ const byKind = (a, b) => (KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind
 const SORTERS = { kind: byKind, alpha: byLabel };
 
 const TABS = [
-  { id: "clues", label: "Clues", icon: "fa-box-archive" },
-  { id: "maps", label: "Maps", icon: "fa-map" },
+  { id: "clues", label: "IB.CaseFiles.Tab.clues", icon: "fa-box-archive" },
+  { id: "maps", label: "IB.CaseFiles.Tab.maps", icon: "fa-map" },
 ];
 
 /**
@@ -53,7 +54,7 @@ export class CaseFiles extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "div",
     classes: ["ib-case-files-app"],
     window: {
-      title: "Case Files",
+      title: "IB.Window.CaseFiles",
       icon: "fa-solid fa-box-archive",
       resizable: true,
       minimizable: true,
@@ -128,7 +129,7 @@ export class CaseFiles extends HandlebarsApplicationMixin(ApplicationV2) {
   /* -------------------------------------------- */
 
   async _prepareContext() {
-    const tabs = TABS.map(t => ({ ...t, active: t.id === this.#tab }));
+    const tabs = TABS.map(tab => ({ ...tab, label: loc(tab.label), active: tab.id === this.#tab }));
     if (this.#tab === "maps") {
       return { tabs, mapsTab: true, maps: { ...prepareMapsContext(this._mapsState), filter: this.#filter } };
     }
@@ -165,7 +166,7 @@ export class CaseFiles extends HandlebarsApplicationMixin(ApplicationV2) {
     const sections = [];
     if (loose.length) {
       sections.push({
-        ...section({ id: "", name: "Ungrouped", comment: "" }, loose),
+        ...section({ id: "", name: loc("IB.CaseFiles.Ungrouped"), comment: "" }, loose),
         ungrouped: true,
         collapsed: this.#ungroupedCollapsed,
       });
@@ -175,7 +176,7 @@ export class CaseFiles extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       tabs,
       sections,
-      sorts: SORT_MODES.map(m => ({ ...m, active: m.id === mode })),
+      sorts: SORT_MODES.map(m => ({ ...m, tooltip: loc(m.tooltip), active: m.id === mode })),
       empty: entries.length === 0 && groups.length === 0,
       anyRevealed: entries.some(e => e.revealed),
       filter: this.#filter,
@@ -356,7 +357,7 @@ export class CaseFiles extends HandlebarsApplicationMixin(ApplicationV2) {
       return moveEntry(data.entryId, groupId, manual ? beforeId : null);
     }
     if (!data?.uuid || !DROPPABLE.includes(data.type)) {
-      return ui.notifications.warn("Investigation Board: drop Actors, Items, Scenes, Journals, pages, sounds or Folders.");
+      return ui.notifications.warn(loc("IB.Notify.CaseDropKinds2"));
     }
     const doc = await fromUuid(data.uuid);
     if (doc) await addDocuments([doc], groupId);
@@ -432,13 +433,13 @@ export class CaseFiles extends HandlebarsApplicationMixin(ApplicationV2) {
           const res = await fetch(path, { cache: "no-store" });
           if (!res.ok) throw new Error(`could not read ${path} (${res.status}).`);
           const { added, skipped, groups } = await importCaseFiles(await res.text());
-          const parts = [`${added} entr${added === 1 ? "y" : "ies"} added`];
-          if (groups) parts.push(`${groups} group${groups === 1 ? "" : "s"}`);
-          if (skipped) parts.push(`${skipped} already present`);
-          ui.notifications.info(`Investigation Board: Case Files import — ${parts.join(", ")}.`);
+          const parts = [loc(added === 1 ? "IB.CaseFiles.Import.OneAdded" : "IB.CaseFiles.Import.Added", { n: added })];
+          if (groups) parts.push(loc(groups === 1 ? "IB.CaseFiles.Import.OneGroup" : "IB.CaseFiles.Import.Groups", { n: groups }));
+          if (skipped) parts.push(loc("IB.CaseFiles.Import.Skipped", { n: skipped }));
+          ui.notifications.info(loc("IB.CaseFiles.Import.Done", { what: parts.join(", ") }));
         } catch (err) {
           console.error("Investigation Board: Case Files import failed", err);
-          ui.notifications.error(`Investigation Board: ${err.message || "import failed."}`);
+          ui.notifications.error(loc("IB.CaseFiles.Import.Failed", { error: err.message || loc("IB.CaseFiles.Import.FailedGeneric") }));
         }
       },
     }).render({ force: true });

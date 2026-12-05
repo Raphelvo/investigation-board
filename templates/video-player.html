@@ -4,7 +4,7 @@
       {{!-- Autoplay-blocked overlay — hidden until needed --}}
       <div class="ib-click-to-play">
         <i class="fas fa-play-circle"></i>
-        <span>Click to Play</span>
+        <span>{{localize "IB.Video.ClickToPlay"}}</span>
       </div>
 
       <video class="ib-video-element"
@@ -18,8 +18,8 @@
   {{else}}
     <div class="ib-video-empty">
       <i class="fas fa-video-slash"></i>
-      <p>No video file linked to this note.</p>
-      <p class="hint">Open the note editor to attach a video.</p>
+      <p>{{localize "IB.Video.NoVideoFileLinkedToThis"}}</p>
+      <p class="hint">{{localize "IB.Video.OpenTheNoteEditorToAttach"}}</p>
     </div>
   {{/if}}
 
@@ -27,7 +27,7 @@
   <div class="ib-video-controls">
     <button type="button" class="ib-broadcast-btn" data-drawing-id="{{drawingId}}">
       <i class="fas fa-broadcast-tower"></i>
-      <span>Open for All</span>
+      <span>{{localize "IB.Video.OpenForAll"}}</span>
     </button>
   </div>
   {{/if}}

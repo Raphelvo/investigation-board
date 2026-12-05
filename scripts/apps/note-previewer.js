@@ -2,6 +2,7 @@ import { MODULE_ID, SOCKET_NAME } from "../config.js";
 import { socket, activeGlobalSounds, collaborativeUpdate } from "../utils/socket-handler.js";
 import { applyTapeEffectToElement, applyTapeEffectToSound } from "../utils/audio-utils.js";
 import { getActiveTheme, resolveInk, openDocument } from "../utils/helpers.js";
+import { t } from "../utils/i18n.js";
 
 // v13 namespaced imports
 const ApplicationV2 = foundry.applications.api.ApplicationV2;
@@ -26,7 +27,7 @@ export class NotePreviewer extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "div",
     classes: ["note-preview-app"],
     window: {
-      title: "Note Preview",
+      title: "IB.Window.NotePreview",
       resizable: true,
       minimizable: true,
       icon: "fas fa-search-plus"
@@ -183,7 +184,7 @@ export class NotePreviewer extends HandlebarsApplicationMixin(ApplicationV2) {
           }
           this.globalSoundActive = false;
           icon.className = "fas fa-broadcast-tower";
-          span.innerText = "Play for All";
+          span.innerText = t("IB.Preview.PlayForAll");
           playGlobalBtn.classList.remove("active");
           if (localAudio?.paused) cassette.classList.remove("playing");
           return;
@@ -227,14 +228,14 @@ export class NotePreviewer extends HandlebarsApplicationMixin(ApplicationV2) {
 
           this.globalSoundActive = true;
           icon.className = "fas fa-stop";
-          span.innerText = "Stop for All";
+          span.innerText = t("IB.Preview.StopForAll");
           playGlobalBtn.classList.add("active");
           cassette.classList.add("playing");
 
           const onEnd = () => {
             this.globalSoundActive = false;
             icon.className = "fas fa-broadcast-tower";
-            span.innerText = "Play for All";
+            span.innerText = t("IB.Preview.PlayForAll");
             playGlobalBtn.classList.remove("active");
             const current = activeGlobalSounds.get(audioPath);
             if (current === sound) activeGlobalSounds.delete(audioPath);
@@ -264,7 +265,7 @@ export class NotePreviewer extends HandlebarsApplicationMixin(ApplicationV2) {
               if (doc.testUserPermission(game.user, "LIMITED")) {
                 openDocument(doc); // a page opens inside its journal; journal modules apply
               } else {
-                ui.notifications.warn("You do not have permission to view this document.");
+                ui.notifications.warn(t("IB.Notify.NoPermission"));
               }
             }
           } catch (err) {

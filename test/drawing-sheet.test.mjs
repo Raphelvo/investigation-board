@@ -10,6 +10,11 @@ const template = Handlebars.compile(readFileSync(new URL("../templates/drawing-s
 Handlebars.registerHelper("eq", (a, b) => a === b);
 Handlebars.registerHelper("or", (a, b) => a || b);
 Handlebars.registerHelper("and", (a, b) => a && b);
+Handlebars.registerHelper("concat", (...args) => args.slice(0, -1).join(""));
+Handlebars.registerHelper("localize", (key, options) => {
+  const hash = options?.hash ?? {};
+  return Object.keys(hash).length ? game.i18n.format(key, hash) : game.i18n.localize(key);
+});
 
 let CustomDrawingSheet;
 before(async () => {

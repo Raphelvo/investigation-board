@@ -1,6 +1,6 @@
 import { MODULE_ID, SOCKET_NAME, MODULE_FONTS } from "./config.js";
 // Its document hooks register at import, so before the ones in main.js's body (see history.js)
-import { undo, undoCount } from "./utils/history.js";
+import { undo, undoCount, redo, redoCount } from "./utils/history.js";
 import { toggleHelp, maybeShowHelpHint } from "./apps/board-help.js";
 import { InvestigationBoardState } from "./state.js";
 import { registerSettings } from "./settings.js";
@@ -44,6 +44,7 @@ import {
   importFolderAsNotes,
   importPlaylistAsNotes
 } from "./utils/creation-utils.js";
+import { t } from "./utils/i18n.js";
 
 // v13 namespaced imports
 const DocumentSheetConfig = foundry.applications.apps.DocumentSheetConfig;
@@ -174,7 +175,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
     // GM / Assistant GM organizer — see apps/case-files.js
     controls.drawings.tools.caseFiles = {
       name: "caseFiles",
-      title: "Case Files",
+      title: t("IB.Tools.CaseFiles"),
       icon: "fa-solid fa-box-archive",
       visible: game.user.isGM,
       onChange: () => CaseFiles.open(),
@@ -183,7 +184,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.createStickyNote = {
       name: "createStickyNote",
-      title: "Create Sticky Note",
+      title: t("IB.Tools.CreateSticky"),
       icon: "fas fa-sticky-note",
       onChange: () => createNote("sticky"),
       button: true
@@ -191,7 +192,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.createPhotoNote = {
       name: "createPhotoNote",
-      title: "Create Photo Note",
+      title: t("IB.Tools.CreatePhoto"),
       icon: "fa-solid fa-camera-polaroid",
       onChange: () => createNote("photo"),
       button: true
@@ -199,7 +200,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.createIndexCard = {
       name: "createIndexCard",
-      title: "Create Index Card",
+      title: t("IB.Tools.CreateIndex"),
       icon: "fa-regular fa-subtitles",
       onChange: () => createNote("index"),
       button: true
@@ -207,7 +208,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.createHandout = {
       name: "createHandout",
-      title: "Create Handout Note",
+      title: t("IB.Tools.CreateHandout"),
       icon: "fas fa-file-image",
       onChange: () => createNote("handout"),
       button: true
@@ -215,15 +216,23 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.undoBoard = {
       name: "undoBoard",
-      title: "Undo (Ctrl+Z)",
+      title: t("IB.Tools.Undo"),
       icon: "fas fa-rotate-left",
       onChange: () => { undo(); },
       button: true
     };
 
+    controls.drawings.tools.redoBoard = {
+      name: "redoBoard",
+      title: t("IB.Tools.Redo"),
+      icon: "fas fa-rotate-right",
+      onChange: () => { redo(); },
+      button: true
+    };
+
     controls.drawings.tools.boardHelp = {
       name: "boardHelp",
-      title: "How to use the board",
+      title: t("IB.Tools.Help"),
       icon: "fas fa-circle-question",
       onChange: () => toggleHelp(),
       button: true
@@ -231,7 +240,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.createTimelineNote = {
       name: "createTimelineNote",
-      title: "Create Timeline",
+      title: t("IB.Tools.CreateTimeline"),
       icon: "fas fa-timeline",
       onChange: () => createNote("timeline"),
       button: true
@@ -239,7 +248,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.createMediaNote = {
       name: "createMediaNote",
-      title: "Create Media Note",
+      title: t("IB.Tools.CreateMedia"),
       icon: "fas fa-cassette-tape",
       onChange: () => createNote("media"),
       button: true
@@ -247,7 +256,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.createPinOnly = {
       name: "createPinOnly",
-      title: "Create Pin Only",
+      title: t("IB.Tools.CreatePin"),
       icon: "fas fa-thumbtack",
       onChange: () => createNote("pin"),
       button: true
@@ -255,7 +264,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
     controls.drawings.tools.batchEditNotes = {
       name: "batchEditNotes",
-      title: "Batch Edit Notes",
+      title: t("IB.Tools.BatchEdit"),
       icon: "fas fa-layer-group",
       onChange: () => new BatchEditDialog().render(true),
       button: true
@@ -287,7 +296,7 @@ async function _createNoteFromDrop(data, event) {
     case "Scene": return createPhotoNoteFromScene(doc, at);
     case "JournalEntry": {
       const page = doc.pages.contents.find(p => p.type === "image") ?? doc.pages.contents.find(p => p.type === "text");
-      if (!page) return ui.notifications.warn("Investigation Board: this journal has no image or text page.");
+      if (!page) return ui.notifications.warn(t("IB.Notify.JournalNoPage"));
       return _createNoteFromPage(page, at);
     }
     case "JournalEntryPage": return _createNoteFromPage(doc, at);
@@ -297,15 +306,15 @@ async function _createNoteFromDrop(data, event) {
 async function _createNoteFromPage(page, at) {
   if (page.type === "image") return createHandoutNoteFromPage(page, at);
   if (page.type === "text") return createTextIndexFromPage(page);
-  ui.notifications.warn("Investigation Board: only image and text pages can become notes.");
+  ui.notifications.warn(t("IB.Notify.OnlyImageTextPages"));
 }
 
 // Actor dropped onto a photo note: confirm, then take over its photo, name and link.
 // A note showing "???" stays "???" — dropping an actor only puts a face to it.
 async function _replacePhotoNoteWithActor(note, actor) {
   const ok = await foundry.applications.api.DialogV2.confirm({
-    window: { title: "Replace Photo Note" },
-    content: "<p>Replace this note's photo and name with the dropped actor?</p>",
+    window: { title: t("IB.Dialog.ReplacePhoto.Title") },
+    content: `<p>${t("IB.Dialog.ReplacePhoto.Content")}</p>`,
     classes: ["investigation-board-dialog"],
     rejectClose: false,
   });
@@ -331,7 +340,7 @@ Hooks.on("dropCanvasData", (canvas, data, event) => {
     if (entry) {
       createNoteFromEntry(entry, { x: data.x, y: data.y, frame: event?.altKey ? "other" : null }).catch(err => {
         console.error("Investigation Board: drop failed", err);
-        ui.notifications.warn("Investigation Board: could not create a note from that entry.");
+        ui.notifications.warn(t("IB.Notify.EntryFailed"));
       });
     }
     return false;
@@ -359,7 +368,7 @@ Hooks.on("dropCanvasData", (canvas, data, event) => {
     // Dropped on empty canvas: create a note from the dragged document
     _createNoteFromDrop(data, event).catch(err => {
       console.error("Investigation Board: drop failed", err);
-      ui.notifications.warn("Investigation Board: could not create a note from that drop.");
+      ui.notifications.warn(t("IB.Notify.DropFailed"));
     });
     return false;
   }
@@ -379,7 +388,7 @@ Hooks.on("dropCanvasData", (canvas, data, event) => {
       await collaborativeUpdate(result.document.id, {
         [`flags.${MODULE_ID}.linkedObject`]: link
       });
-      ui.notifications.info(`Linked ${doc?.name || "object"} to note.`);
+      ui.notifications.info(t("IB.Notify.Linked", { name: doc?.name || t("IB.Notify.LinkedObject") }));
     })();
     return false; // Prevent default drop behavior
   }
@@ -410,7 +419,7 @@ Hooks.once("init", () => {
   CONFIG.Drawing.objectClass = CustomDrawing;
 
   DocumentSheetConfig.registerSheet(DrawingDocument, "investigation-board", CustomDrawingSheet, {
-    label: "Note Drawing Sheet",
+    label: "IB.Sheet.SheetName",
     types: ["base"],
     makeDefault: false,
   });
@@ -420,8 +429,8 @@ Hooks.once("init", () => {
   // (close dialogs, deselect tokens, etc.) still fires normally.
   // Undo your own board changes (before core's Ctrl+Z, which can't undo players' changes)
   game.keybindings.register(MODULE_ID, "undoBoard", {
-    name: "Undo Board Change",
-    hint: "Undo your last change to the notes of this scene (create, move, edit, delete...).",
+    name: "IB.Keys.Undo.Name",
+    hint: "IB.Keys.Undo.Hint",
     editable: [{ key: "KeyZ", modifiers: ["Control"] }],
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
     onDown: () => {
@@ -430,23 +439,34 @@ Hooks.once("init", () => {
       return true;
     },
   });
+  game.keybindings.register(MODULE_ID, "redoBoard", {
+    name: "IB.Keys.Redo.Name",
+    hint: "IB.Keys.Redo.Hint",
+    editable: [{ key: "KeyY", modifiers: ["Control"] }, { key: "KeyZ", modifiers: ["Control", "Shift"] }],
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => {
+      if (!InvestigationBoardState.isActive || !redoCount()) return false;
+      redo();
+      return true;
+    },
+  });
   game.keybindings.register(MODULE_ID, "boardHelp", {
-    name: "Board Help",
-    hint: "Show every gesture and shortcut of the investigation board.",
+    name: "IB.Keys.Help.Name",
+    hint: "IB.Keys.Help.Hint",
     editable: [{ key: "KeyH", modifiers: ["Shift"] }],
     onDown: () => InvestigationBoardState.isActive && toggleHelp(),
   });
 
   // Focus mode: F on the note under the cursor (again to leave); Escape leaves too
   game.keybindings.register(MODULE_ID, "toggleFocus", {
-    name: "Focus Note",
-    hint: "Focus the note under the cursor: its strings and neighbours stay visible, the rest fades. Press again to leave.",
+    name: "IB.Keys.Focus.Name",
+    hint: "IB.Keys.Focus.Hint",
     editable: [{ key: "KeyF" }],
     onDown: () => InvestigationBoardState.isActive && toggleFocusOnHovered(),
   });
   game.keybindings.register(MODULE_ID, "exitFocus", {
-    name: "Exit Focus",
-    hint: "Leave focus mode.",
+    name: "IB.Keys.ExitFocus.Name",
+    hint: "IB.Keys.ExitFocus.Hint",
     editable: [{ key: "Escape" }],
     onDown: () => {
       if (!isFocusActive() || isInConnectionMode() || isInAnchorOrRewireDrag()) return false;
@@ -456,8 +476,8 @@ Hooks.once("init", () => {
   });
 
   game.keybindings.register(MODULE_ID, "cancelConnection", {
-    name: "Cancel Connection",
-    hint: "Cancel the in-progress yarn connection.",
+    name: "IB.Keys.CancelConnection.Name",
+    hint: "IB.Keys.CancelConnection.Hint",
     editable: [{ key: "Escape" }],
     onDown: () => {
       if (isInConnectionMode()) {
@@ -536,16 +556,16 @@ Hooks.once("ready", async () => {
         const file = item.getAsFile();
         if (!file) continue;
 
-        ui.notifications.info("Investigation Board: Processing clipboard image...");
+        ui.notifications.info(t("IB.Notify.ClipboardProcessing"));
         try {
           const path = await _uploadImageHandout(file, "pasted");
           if (path) {
             await createHandoutNoteFromImage(path);
-            ui.notifications.info("Investigation Board: Created handout from clipboard.");
+            ui.notifications.info(t("IB.Notify.ClipboardCreated"));
           }
         } catch (err) {
           console.error("Investigation Board: Paste failed", err);
-          ui.notifications.warn("Investigation Board: Failed to upload pasted image. Check console for details.");
+          ui.notifications.warn(t("IB.Notify.ClipboardFailed"));
         }
 
         // Only handle the first image
@@ -582,13 +602,13 @@ Hooks.once("ready", async () => {
     if (imageFiles.length > 0) {
       e.preventDefault();
       e.stopPropagation();
-      ui.notifications.info("Investigation Board: Processing dropped image...");
+      ui.notifications.info(t("IB.Notify.DropProcessing"));
       try {
         const path = await _uploadImageHandout(imageFiles[0], "dropped");
         if (path) await createHandoutNoteFromImage(path, { x: worldPos.x, y: worldPos.y });
       } catch (err) {
         console.error("Investigation Board: Drop failed", err);
-        ui.notifications.warn("Investigation Board: Failed to upload dropped image. Check console for details.");
+        ui.notifications.warn(t("IB.Notify.DropUploadFailed"));
       }
       return;
     }
@@ -606,7 +626,7 @@ Hooks.once("ready", async () => {
 
     e.preventDefault();
     e.stopPropagation();
-    ui.notifications.info("Investigation Board: Fetching dropped image URL...");
+    ui.notifications.info(t("IB.Notify.DropFetching"));
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -617,7 +637,7 @@ Hooks.once("ready", async () => {
       if (path) await createHandoutNoteFromImage(path, { x: worldPos.x, y: worldPos.y });
     } catch (err) {
       console.error("Investigation Board: Could not fetch image URL", err);
-      ui.notifications.warn("Investigation Board: Couldn't download that image — try right-clicking it → Copy Image, then paste (Ctrl+V) instead.");
+      ui.notifications.warn(t("IB.Notify.DropDownloadFailed"));
     }
   });
 });
@@ -903,27 +923,27 @@ async function _resolveDocumentFromLi(li, collection) {
 Hooks.on("getJournalEntryPageContextOptions", (app, entryOptions) => {
   // Text pages → Document Note (background picker via small dialog)
   entryOptions.push({
-    label: "Text to Document Note",
+    label: t("IB.Menu.TextToDocument"),
     icon: "fas fa-scroll",
     onClick: async (event, li) => {
       const page = _getJournalPageFromLi(li);
       if (!page) return;
 
       const result = await foundry.applications.api.DialogV2.wait({
-        window: { title: "Create Document Note" },
+        window: { title: t("IB.Dialog.DocNote.Title") },
         content: `
           <div class="form-group" style="margin-bottom:8px;">
-            <label style="font-weight:600;">Background:</label>
+            <label style="font-weight:600;">${t("IB.Dialog.DocNote.Background")}</label>
             <select name="docBackground" style="width:100%;margin-top:4px;">
-              <option value="parchment">Parchment</option>
-              <option value="oldpaper">Old Paper</option>
-              <option value="whitepaper">White Paper</option>
+              <option value="parchment">${t("IB.Doc.Parchment")}</option>
+              <option value="oldpaper">${t("IB.Doc.OldPaper")}</option>
+              <option value="whitepaper">${t("IB.Doc.WhitePaper")}</option>
             </select>
           </div>`,
         classes: ["investigation-board-dialog"],
         buttons: [{
           action: "create",
-          label: "Create",
+          label: t("IB.Common.Create"),
           default: true,
           callback: (event, button, dialog) => ({
             confirmed: true,
@@ -931,7 +951,7 @@ Hooks.on("getJournalEntryPageContextOptions", (app, entryOptions) => {
           }),
         }, {
           action: "cancel",
-          label: "Cancel",
+          label: t("IB.Common.Cancel"),
           callback: () => ({ confirmed: false }),
         }],
         rejectClose: false,
@@ -947,7 +967,7 @@ Hooks.on("getJournalEntryPageContextOptions", (app, entryOptions) => {
 // Context menu hook for Playlist sounds
 Hooks.on("getPlaylistSoundContextOptions", (app, entryOptions) => {
   entryOptions.push({
-    label: "Create Media Note",
+    label: t("IB.Tools.CreateMedia"),
     icon: "fas fa-cassette-tape",
     onClick: async (event, li) => {
       const sound = _getPlaylistSoundFromLi(li);
@@ -961,14 +981,14 @@ Hooks.on("getPlaylistSoundContextOptions", (app, entryOptions) => {
 // Context menu hook for Playlist entries
 Hooks.on("getPlaylistContextOptions", (app, entryOptions) => {
   entryOptions.push({
-    label: "Import Playlist as Notes",
+    label: t("IB.Menu.ImportPlaylist"),
     icon: "fas fa-cassette-tape",
     onClick: async (event, li) => {
       const playlist = await _resolveDocumentFromLi(li, game.playlists);
       if (playlist) {
         await importPlaylistAsNotes(playlist);
       } else {
-        ui.notifications.warn("Investigation Board: Could not resolve Playlist.");
+        ui.notifications.warn(t("IB.Notify.PlaylistMissing"));
       }
     },
     visible: () => game.user.isGM
@@ -1007,10 +1027,10 @@ async function _onImportFolderAsNotes(li) {
 // Folder Context Hook — v14 fires getFolderContextOptions for all directory types
 Hooks.on("getFolderContextOptions", (app, entryOptions) => {
   // Avoid duplicate entries
-  if (entryOptions.find(e => e.label === "Import Folder as Notes")) return;
+  if (entryOptions.find(e => e.label === t("IB.Menu.ImportFolder"))) return;
 
   entryOptions.push({
-    label: "Import Folder as Notes",
+    label: t("IB.Menu.ImportFolder"),
     icon: "fa-solid fa-camera-polaroid",
     onClick: (event, li) => _onImportFolderAsNotes(li),
     visible: () => game.user.isGM
@@ -1078,13 +1098,13 @@ Hooks.on("getHeaderControlsImagePopout", (app, controls) => {
   controls.push({
     action: "createHandoutNote",
     icon: "fa-solid fa-file-image",
-    label: "Create Handout Note",
+    label: t("IB.Tools.CreateHandout"),
     onClick: () => {
       const src = app.options.src;
       if (src) {
         createHandoutNoteFromImage(src);
       } else {
-        ui.notifications.warn("Investigation Board: Could not resolve image source from popout.");
+        ui.notifications.warn(t("IB.Notify.PopoutMissing"));
       }
     }
   });

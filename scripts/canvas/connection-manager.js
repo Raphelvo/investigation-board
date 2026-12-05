@@ -1,5 +1,6 @@
 import { MODULE_ID, DEFAULT_CONNECTION_LINE_WIDTH, DEFAULT_CONNECTION_LINE_STYLE } from "../config.js";
 import { InvestigationBoardState } from "../state.js";
+import { t, noteTypeLabel } from "../utils/i18n.js";
 import { showYarnPalette } from "../apps/yarn-palette.js";
 import { isFocusDimmed, isConnectionDimmed, DIM_ALPHA } from "./focus.js";
 import { showCreateMenu, onStagePointerDownForQuickCreate } from "./quick-create.js";
@@ -1520,7 +1521,7 @@ function onPinPointerDown(event, drawing) {
   // If already in connection mode, complete or reject the connection immediately
   if (pinConnectionFirstNote) {
     if (drawing === pinConnectionFirstNote) {
-      ui.notifications.error("Cannot connect a note to itself.");
+      ui.notifications.error(t("IB.Notify.SelfConnect"));
       return;
     }
     createConnection(pinConnectionFirstNote, drawing, { askColor: true });
@@ -1764,16 +1765,16 @@ function onCanvasRightClick(event) {
   menu.style.zIndex = '10000';
 
   const noteTypes = [
-    { id: 'sticky', label: 'Sticky Note', icon: 'fas fa-sticky-note' },
-    { id: 'photo', label: 'Photo Note', icon: 'fa-solid fa-camera-polaroid' },
-    { id: 'index', label: 'Index Card', icon: 'fa-regular fa-subtitles' },
-    { id: 'media', label: 'Media Note', icon: 'fas fa-cassette-tape' },
+    { id: 'sticky', icon: 'fas fa-sticky-note' },
+    { id: 'photo', icon: 'fa-solid fa-camera-polaroid' },
+    { id: 'index', icon: 'fa-regular fa-subtitles' },
+    { id: 'media', icon: 'fas fa-cassette-tape' },
   ];
 
   noteTypes.forEach(type => {
     const item = document.createElement('div');
     item.classList.add('ib-context-menu-item');
-    item.innerHTML = `<i class="${type.icon}"></i> Create ${type.label}`;
+    item.innerHTML = `<i class="${type.icon}"></i> ${t("IB.Menu.CreateConnected", { type: noteTypeLabel(type.id) })}`;
     item.onclick = async (e) => {
       e.stopPropagation();
       menu.remove();

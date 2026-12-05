@@ -1,5 +1,6 @@
 import { MODULE_ID, DEFAULT_PIN_FOLDER, DEFAULT_STAMP_FOLDER, DEFAULT_STAMP_TINT, DEFAULT_BOARD_THEME, FONTS, THEME_ASSETS } from "../config.js";
 import { invalidatePinFilesCache, getActiveTheme } from "../utils/helpers.js";
+import { t } from "../utils/i18n.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -8,8 +9,8 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const FONT_CHOICES = Object.fromEntries(FONTS.map(f => [f.name, f.name]));
 
 const PIN_COLOR_CHOICES = {
-  random: "Random",
-  none:   "No Pins (disables yarn connections)"
+  random: "IB.Appearance.PinRandom",
+  none:   "IB.Appearance.PinNone"
 };
 
 const BOARD_THEME_CHOICES = Object.fromEntries(
@@ -17,9 +18,16 @@ const BOARD_THEME_CHOICES = Object.fromEntries(
 );
 
 const CONNECTION_LINE_STYLE_CHOICES = {
-  yarn:    "Yarn (sagging string)",
-  circuit: "Circuit (glowing routed line)"
+  yarn:    "IB.Appearance.StyleYarn",
+  circuit: "IB.Appearance.StyleCircuit"
 };
+
+/** Localized colour name ("Light red" / "Rouge clair"), else the key capitalised. */
+function colorLabel(key) {
+  const k = `IB.Color.${key}`;
+  const text = t(k);
+  return text === k ? key.charAt(0).toUpperCase() + key.slice(1) : text;
+}
 
 export class AppearanceDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -27,7 +35,7 @@ export class AppearanceDialog extends HandlebarsApplicationMixin(ApplicationV2) 
     tag: "div",
     classes: ["ib-appearance-app"],
     window: {
-      title: "Investigation Board: Appearance",
+      title: "IB.Window.Appearance",
       resizable: false,
     },
     position: {
@@ -72,19 +80,19 @@ export class AppearanceDialog extends HandlebarsApplicationMixin(ApplicationV2) 
         value, label, selected: value === currentFont
       })),
       noteColorChoices: Object.entries(getActiveTheme().stickyTints).map(([key, value]) => ({
-        value, label: key.charAt(0).toUpperCase() + key.slice(1), selected: value === currentNoteColor
+        value, label: colorLabel(key), selected: value === currentNoteColor
       })),
       inkColorChoices: Object.entries(getActiveTheme().inkColors).map(([key, value]) => ({
-        value, label: key.charAt(0).toUpperCase() + key.slice(1), selected: value === currentInkColor
+        value, label: colorLabel(key), selected: value === currentInkColor
       })),
       pinColorChoices: Object.entries(PIN_COLOR_CHOICES).map(([value, label]) => ({
-        value, label, selected: value === currentPinColor
+        value, label: t(label), selected: value === currentPinColor
       })),
       boardThemeChoices: Object.entries(BOARD_THEME_CHOICES).map(([value, label]) => ({
-        value, label, selected: value === currentBoardTheme
+        value, label: t(label), selected: value === currentBoardTheme
       })),
       connectionLineStyleChoices: Object.entries(CONNECTION_LINE_STYLE_CHOICES).map(([value, label]) => ({
-        value, label, selected: value === currentLineStyle
+        value, label: t(label), selected: value === currentLineStyle
       }))
     };
   }

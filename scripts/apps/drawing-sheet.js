@@ -3,9 +3,9 @@ import {
   VIDEO_FORMATS,
   EFFECT_DEFAULTS,
   DEFAULT_CONNECTION_LINE_WIDTH,
-  NOTE_TYPE_LABELS,
 } from '../config.js';
 import { getAvailablePinFiles, getActiveTheme, resolveInk, sizeToFitText } from '../utils/helpers.js';
+import { t, noteTypeLabel } from '../utils/i18n.js';
 import {
   previewNoteTransform,
   originalNoteTransform,
@@ -172,22 +172,23 @@ export class CustomDrawingSheet extends DrawingConfig {
     const connections = this.document.flags[MODULE_ID]?.connections || [];
     const formattedConnections = connections.map((conn, index) => {
       const targetDrawing = canvas.drawings.get(conn.targetId);
-      let targetLabel = 'Unknown Note';
+      let targetLabel = t("IB.Sheet.UnknownNote");
       if (targetDrawing) {
         const targetData = targetDrawing.document.flags[MODULE_ID];
         if (targetData) {
           const typeLabels = {
-            sticky: 'Sticky Note',
-            photo: 'Photo Note',
-            index: 'Index Card',
-            handout: 'Handout',
-            media: 'Media Note',
-            document: 'Document Note',
+            sticky: noteTypeLabel('sticky'),
+            photo: noteTypeLabel('photo'),
+            index: noteTypeLabel('index'),
+            handout: noteTypeLabel('handout'),
+            media: noteTypeLabel('media'),
+            document: noteTypeLabel('document'),
+            timeline: noteTypeLabel('timeline'),
           };
-          targetLabel = typeLabels[targetData.type] || 'Note';
+          targetLabel = typeLabels[targetData.type] || t("IB.Sheet.Note");
         }
       } else {
-        targetLabel = 'Deleted Note';
+        targetLabel = t("IB.Sheet.DeletedNote");
       }
 
       return {
@@ -536,7 +537,7 @@ export class CustomDrawingSheet extends DrawingConfig {
           this.previewSound.stop();
           this.previewSound = null;
           previewAudioBtn.innerHTML = '<i class="fas fa-play"></i>';
-          previewAudioBtn.title = 'Preview Audio';
+          previewAudioBtn.title = t("IB.Sheet.PreviewAudio");
           return;
         }
 
@@ -555,7 +556,7 @@ export class CustomDrawingSheet extends DrawingConfig {
           }
 
           previewAudioBtn.innerHTML = '<i class="fas fa-stop"></i>';
-          previewAudioBtn.title = 'Stop Preview';
+          previewAudioBtn.title = t("IB.Sheet.StopPreview");
 
           // Reset the button when the sound actually ends/stops, via Foundry's Sound
           // events instead of polling sound.playing on a timer.
@@ -563,7 +564,7 @@ export class CustomDrawingSheet extends DrawingConfig {
           const onEnd = () => {
             if (this.previewSound === sound) {
               previewAudioBtn.innerHTML = '<i class="fas fa-play"></i>';
-              previewAudioBtn.title = 'Preview Audio';
+              previewAudioBtn.title = t("IB.Sheet.PreviewAudio");
               this.previewSound = null;
             }
           };
@@ -900,11 +901,11 @@ export class CustomDrawingSheet extends DrawingConfig {
           // instead of showing raw IDs. Handout/pin have no text field, so fall back
           // to the type label.
           if (noteType === 'document') {
-            updates.name = (data.title || '').trim() || NOTE_TYPE_LABELS.document;
+            updates.name = (data.title || '').trim() || noteTypeLabel('document');
           } else if (noteType === 'handout' || noteType === 'pin') {
-            updates.name = NOTE_TYPE_LABELS[noteType];
+            updates.name = noteTypeLabel(noteType);
           } else {
-            updates.name = (data.text || '').trim() || NOTE_TYPE_LABELS[noteType] || '';
+            updates.name = (data.text || '').trim() || noteTypeLabel(noteType) || '';
           }
 
           if (data.linkedObject !== undefined) {

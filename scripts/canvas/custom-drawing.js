@@ -7,6 +7,7 @@ import { getEntry } from "../utils/case-files.js";
 import { VideoPlayer } from "../apps/video-player.js";
 import { isFocusDimmed, getFocus, setFocus, clearFocus, DIM_ALPHA } from "./focus.js";
 import { drawAllConnectionLines, beginConnectionFrom, resetPinConnectionState, updateIncomingConnections, isBoardHidden, isInheritedHidden, isUnderVeil } from "./connection-manager.js";
+import { t } from "../utils/i18n.js";
 
 // v13 namespaced imports
 const Drawing = foundry.canvas.placeables.Drawing;
@@ -46,9 +47,9 @@ function openableUuid(noteData) {
 async function openLinkedDocument(uuid) {
   try {
     const doc = await fromUuid(uuid);
-    if (!doc) return ui.notifications.warn("Could not find linked document.");
+    if (!doc) return ui.notifications.warn(t("IB.Notify.LinkedMissing"));
     if (!doc.testUserPermission(game.user, "LIMITED")) {
-      return ui.notifications.warn("You do not have permission to view this document.");
+      return ui.notifications.warn(t("IB.Notify.NoPermission"));
     }
     openDocument(doc);
   } catch (err) {
@@ -379,7 +380,7 @@ export class CustomDrawing extends Drawing {
         const uuid = openableUuid(noteData);
         if (uuid && canOpenLinked(uuid)) {
           const linkOption = document.createElement('div');
-          linkOption.innerHTML = `<i class="fas fa-link"></i> Open`;
+          linkOption.innerHTML = `<i class="fas fa-link"></i> ${t("IB.Menu.Open")}`;
           linkOption.classList.add('ib-context-menu-item');
           linkOption.onclick = async (e) => {
             e.stopPropagation();
@@ -397,7 +398,7 @@ export class CustomDrawing extends Drawing {
       // ── Pin Color ────────────────────────────────────────────────────────────
       const pinColorLabel = document.createElement('div');
       pinColorLabel.classList.add('ib-context-section-label');
-      pinColorLabel.innerHTML = '<i class="fas fa-thumbtack"></i> Pin Color';
+      pinColorLabel.innerHTML = `<i class="fas fa-thumbtack"></i> ${t("IB.Menu.PinColor")}`;
       menu.appendChild(pinColorLabel);
 
       const swatchRow = document.createElement('div');
@@ -421,7 +422,7 @@ export class CustomDrawing extends Drawing {
       // Auto/Random tile
       const randomSwatch = document.createElement('div');
       randomSwatch.classList.add('ib-pin-swatch', 'ib-pin-swatch-auto');
-      randomSwatch.title = 'Auto (Random)';
+      randomSwatch.title = t("IB.Menu.AutoRandom");
       randomSwatch.innerHTML = '<i class="fas fa-shuffle"></i>';
       if (!noteData.pinColor) randomSwatch.classList.add('active');
       randomSwatch.onclick = async (e) => {
@@ -439,7 +440,7 @@ export class CustomDrawing extends Drawing {
       // ── Connections ──────────────────────────────────────────────────────────
       const connLabel = document.createElement('div');
       connLabel.classList.add('ib-context-section-label');
-      connLabel.innerHTML = '<i class="fas fa-link"></i> Connections';
+      connLabel.innerHTML = `<i class="fas fa-link"></i> ${t("IB.Menu.Connections")}`;
       menu.appendChild(connLabel);
 
       const connections = noteData.connections || [];
@@ -450,7 +451,7 @@ export class CustomDrawing extends Drawing {
           const targetFlags = targetDrawing?.document.flags[MODULE_ID];
           const rawText = (targetFlags?.text || targetFlags?.title || '')
             .replace(/<[^>]*>/g, '').trim();
-          const targetLabel = rawText.slice(0, 22) || `Note (${conn.targetId.slice(0, 6)}…)`;
+          const targetLabel = rawText.slice(0, 22) || t("IB.Menu.NoteId", { id: conn.targetId.slice(0, 6) });
 
           const row = document.createElement('div');
           row.classList.add('ib-connection-row');
@@ -459,7 +460,7 @@ export class CustomDrawing extends Drawing {
           const colorSwatch = document.createElement('div');
           colorSwatch.classList.add('ib-connection-color-swatch');
           colorSwatch.style.background = conn.color || '#FF0000';
-          colorSwatch.title = 'Change yarn color';
+          colorSwatch.title = t("IB.Menu.ChangeYarnColor");
 
           const colorInput = document.createElement('input');
           colorInput.type = 'color';
@@ -486,7 +487,7 @@ export class CustomDrawing extends Drawing {
           const removeBtn = document.createElement('button');
           removeBtn.classList.add('ib-connection-remove-btn');
           removeBtn.innerHTML = '<i class="fas fa-times"></i>';
-          removeBtn.title = 'Remove this connection';
+          removeBtn.title = t("IB.Menu.RemoveThisConnection");
           removeBtn.onclick = async (e) => {
             e.stopPropagation();
             const updatedConns = connections.filter((_, idx) => idx !== i);
@@ -503,13 +504,13 @@ export class CustomDrawing extends Drawing {
       } else {
         const noConn = document.createElement('div');
         noConn.classList.add('ib-context-empty');
-        noConn.textContent = 'No connections yet';
+        noConn.textContent = t("IB.Menu.NoConnections");
         menu.appendChild(noConn);
       }
 
       // Add Connection — enters connection-creation mode from this pin
       const addConnOption = document.createElement('div');
-      addConnOption.innerHTML = '<i class="fas fa-plus"></i> Add Connection';
+      addConnOption.innerHTML = `<i class="fas fa-plus"></i> ${t("IB.Menu.AddConnection")}`;
       addConnOption.classList.add('ib-context-menu-item');
       addConnOption.onclick = (e) => {
         e.stopPropagation();
@@ -521,7 +522,7 @@ export class CustomDrawing extends Drawing {
       // Reset Pin — only shown when the pin was moved (Shift-drag) or resized (Alt-drag)
       if (noteData.type !== "pin" && (noteData.pinOffsetX || noteData.pinOffsetY || (noteData.pinScale ?? 1) !== 1)) {
         const resetPinOption = document.createElement('div');
-        resetPinOption.innerHTML = '<i class="fas fa-rotate-left"></i> Reset Pin';
+        resetPinOption.innerHTML = `<i class="fas fa-rotate-left"></i> ${t("IB.Menu.ResetPin")}`;
         resetPinOption.classList.add('ib-context-menu-item');
         resetPinOption.onclick = async (e) => {
           e.stopPropagation();
@@ -538,14 +539,14 @@ export class CustomDrawing extends Drawing {
       // Remove All Connections (only shown when there are some)
       if (connections.length > 0) {
         const removeAllOption = document.createElement('div');
-        removeAllOption.innerHTML = '<i class="fas fa-cut"></i> Remove All Connections';
+        removeAllOption.innerHTML = `<i class="fas fa-cut"></i> ${t("IB.Menu.RemoveAllConnections")}`;
         removeAllOption.classList.add('ib-context-menu-item', 'ib-context-menu-item-danger');
         removeAllOption.onclick = async (e) => {
           e.stopPropagation();
           menu.remove();
           const confirmed = await foundry.applications.api.DialogV2.confirm({
-            window: { title: "Remove All Connections" },
-            content: `<p>Remove ALL yarn connections on this note?</p>`,
+            window: { title: t("IB.Menu.RemoveAllConnections") },
+            content: `<p>${t("IB.Dialog.RemoveConnectionsPin")}</p>`,
             rejectClose: false,
             modal: true
           });
@@ -555,7 +556,7 @@ export class CustomDrawing extends Drawing {
             updateIncomingConnections(noteId, () => null)
           ]);
           drawAllConnectionLines();
-          ui.notifications.info("All related connections removed.");
+          ui.notifications.info(t("IB.Notify.ConnectionsRemoved"));
         };
         menu.appendChild(removeAllOption);
       }
@@ -567,15 +568,15 @@ export class CustomDrawing extends Drawing {
       // ── Convert To ───────────────────────────────────────────────────────────
       const convertLabel = document.createElement('div');
       convertLabel.classList.add('ib-context-section-label');
-      convertLabel.innerHTML = '<i class="fas fa-exchange-alt"></i> Convert to…';
+      convertLabel.innerHTML = `<i class="fas fa-exchange-alt"></i> ${t("IB.Menu.ConvertTo")}`;
       menu.appendChild(convertLabel);
 
       const convertTypes = [
-        { id: 'sticky',   label: 'Sticky Note',  icon: 'fas fa-sticky-note' },
-        { id: 'photo',    label: 'Photo Note',   icon: 'fa-solid fa-camera-polaroid' },
-        { id: 'index',    label: 'Index Card',   icon: 'fa-regular fa-subtitles' },
-        { id: 'handout',  label: 'Handout',      icon: 'fas fa-image' },
-        { id: 'media',    label: 'Media Note',   icon: 'fas fa-cassette-tape' },
+        { id: 'sticky',   label: t("IB.Type.sticky"),  icon: 'fas fa-sticky-note' },
+        { id: 'photo',    label: t("IB.Type.photo"),   icon: 'fa-solid fa-camera-polaroid' },
+        { id: 'index',    label: t("IB.Type.index"),   icon: 'fa-regular fa-subtitles' },
+        { id: 'handout',  label: t("IB.Type.handout"),      icon: 'fas fa-image' },
+        { id: 'media',    label: t("IB.Type.media"),   icon: 'fas fa-cassette-tape' },
       ];
       convertTypes.forEach(ct => {
         const convertOption = document.createElement('div');
@@ -595,14 +596,14 @@ export class CustomDrawing extends Drawing {
 
       // ── Delete ───────────────────────────────────────────────────────────────
       const deleteOption = document.createElement('div');
-      deleteOption.innerHTML = '<i class="fas fa-trash"></i> Delete';
+      deleteOption.innerHTML = `<i class="fas fa-trash"></i> ${t("IB.Common.Delete")}`;
       deleteOption.classList.add('ib-context-menu-item', 'ib-context-menu-item-danger');
       deleteOption.onclick = async (e) => {
         e.stopPropagation();
         menu.remove();
         const confirmed = await foundry.applications.api.DialogV2.confirm({
-          window: { title: "Delete Pin" },
-          content: `<p>Are you sure you want to delete this pin?</p>`,
+          window: { title: t("IB.Dialog.DeletePin.Title") },
+          content: `<p>${t("IB.Dialog.DeletePin.Content")}</p>`,
           rejectClose: false,
           modal: true
         });
@@ -626,7 +627,7 @@ export class CustomDrawing extends Drawing {
     }
 
     const editOption = document.createElement('div');
-    editOption.innerHTML = '<i class="fas fa-edit"></i> Edit';
+    editOption.innerHTML = `<i class="fas fa-edit"></i> ${t("IB.Menu.Edit")}`;
     editOption.classList.add('ib-context-menu-item');
     editOption.onclick = (e) => {
       e.stopPropagation();
@@ -648,7 +649,7 @@ export class CustomDrawing extends Drawing {
 
       const playMeOption = document.createElement('div');
       if (isPlaying) {
-        playMeOption.innerHTML = '<i class="fas fa-stop"></i> Stop for Me';
+        playMeOption.innerHTML = `<i class="fas fa-stop"></i> ${t("IB.Menu.StopForMe")}`;
         playMeOption.onclick = (e) => {
           e.stopPropagation();
           if (audioEl) audioEl.pause();
@@ -658,7 +659,7 @@ export class CustomDrawing extends Drawing {
           menu.remove();
         };
       } else {
-        playMeOption.innerHTML = '<i class="fas fa-volume-up"></i> Play for Me';
+        playMeOption.innerHTML = `<i class="fas fa-volume-up"></i> ${t("IB.Menu.PlayForMe")}`;
         playMeOption.onclick = (e) => {
           e.stopPropagation();
           new NotePreviewer(this.document).render(true, { autoplay: true });
@@ -672,7 +673,7 @@ export class CustomDrawing extends Drawing {
         const isGlobalActive = activeGlobalSounds.has(noteData.audioPath) && activeGlobalSounds.get(noteData.audioPath).playing;
         const playAllOption = document.createElement('div');
         if (isGlobalActive) {
-          playAllOption.innerHTML = '<i class="fas fa-stop"></i> Stop for All';
+          playAllOption.innerHTML = `<i class="fas fa-stop"></i> ${t("IB.Menu.StopForAll")}`;
           playAllOption.onclick = (e) => {
             e.stopPropagation();
             if (app) {
@@ -687,7 +688,7 @@ export class CustomDrawing extends Drawing {
             menu.remove();
           };
         } else {
-          playAllOption.innerHTML = '<i class="fas fa-broadcast-tower"></i> Play for All';
+          playAllOption.innerHTML = `<i class="fas fa-broadcast-tower"></i> ${t("IB.Menu.PlayForAll")}`;
           playAllOption.onclick = (e) => {
             e.stopPropagation();
             new NotePreviewer(this.document).render(true, { autobroadcast: true });
@@ -702,7 +703,7 @@ export class CustomDrawing extends Drawing {
     // Video-media-specific options
     if (isVideoMedia) {
       const videoPlayOption = document.createElement('div');
-      videoPlayOption.innerHTML = '<i class="fas fa-play"></i> Play Video';
+      videoPlayOption.innerHTML = `<i class="fas fa-play"></i> ${t("IB.Menu.PlayVideo")}`;
       videoPlayOption.classList.add('ib-context-menu-item');
       videoPlayOption.onclick = (e) => {
         e.stopPropagation();
@@ -715,7 +716,7 @@ export class CustomDrawing extends Drawing {
         const isBroadcasting = activeVideoBroadcasts.has(this.document.id);
         const broadcastOption = document.createElement('div');
         if (isBroadcasting) {
-          broadcastOption.innerHTML = '<i class="fas fa-stop"></i> Stop Broadcast';
+          broadcastOption.innerHTML = `<i class="fas fa-stop"></i> ${t("IB.Menu.StopBroadcast")}`;
           broadcastOption.onclick = (e) => {
             e.stopPropagation();
             const playerAppId = `video-player-${this.document.id}`;
@@ -725,7 +726,7 @@ export class CustomDrawing extends Drawing {
             menu.remove();
           };
         } else {
-          broadcastOption.innerHTML = '<i class="fas fa-broadcast-tower"></i> Open for All';
+          broadcastOption.innerHTML = `<i class="fas fa-broadcast-tower"></i> ${t("IB.Menu.OpenForAll")}`;
           broadcastOption.onclick = (e) => {
             e.stopPropagation();
             const playerApp = new VideoPlayer(this.document);
@@ -740,7 +741,7 @@ export class CustomDrawing extends Drawing {
     }
 
     const viewOption = document.createElement('div');
-    viewOption.innerHTML = '<i class="fas fa-magnifying-glass"></i> View';
+    viewOption.innerHTML = `<i class="fas fa-magnifying-glass"></i> ${t("IB.Menu.View")}`;
     viewOption.classList.add('ib-context-menu-item');
     viewOption.onclick = (e) => {
       e.stopPropagation();
@@ -753,15 +754,15 @@ export class CustomDrawing extends Drawing {
     };
 
     const removeConnectionsOption = document.createElement('div');
-    removeConnectionsOption.innerHTML = '<i class="fas fa-cut"></i> Remove Connections';
+    removeConnectionsOption.innerHTML = `<i class="fas fa-cut"></i> ${t("IB.Menu.RemoveConnections")}`;
     removeConnectionsOption.classList.add('ib-context-menu-item');
     removeConnectionsOption.onclick = async (e) => {
       e.stopPropagation();
       menu.remove();
 
       const confirm = await foundry.applications.api.DialogV2.confirm({
-        window: { title: "Remove All Connections" },
-        content: `<p>Are you sure you want to remove ALL yarn connections connected to this note (incoming and outgoing)?</p>`,
+        window: { title: t("IB.Menu.RemoveAllConnections") },
+        content: `<p>${t("IB.Dialog.RemoveConnectionsNote")}</p>`,
         rejectClose: false,
         modal: true
       });
@@ -777,7 +778,7 @@ export class CustomDrawing extends Drawing {
         ]);
 
         drawAllConnectionLines();
-        ui.notifications.info("All related connections removed.");
+        ui.notifications.info(t("IB.Notify.ConnectionsRemoved"));
       }
     };
 
@@ -787,7 +788,7 @@ export class CustomDrawing extends Drawing {
     // Focus mode (this client only)
     const focused = getFocus()?.id === this.document.id;
     const focusOption = document.createElement('div');
-    focusOption.innerHTML = focused ? '<i class="fas fa-expand"></i> Exit Focus' : '<i class="fas fa-bullseye"></i> Focus';
+    focusOption.innerHTML = focused ? `<i class="fas fa-expand"></i> ${t("IB.Menu.ExitFocus")}` : `<i class="fas fa-bullseye"></i> ${t("IB.Menu.Focus")}`;
     focusOption.classList.add('ib-context-menu-item');
     focusOption.onclick = (e) => {
       e.stopPropagation();
@@ -800,7 +801,7 @@ export class CustomDrawing extends Drawing {
     const sorts = canvas.drawings.placeables
       .filter(d => d.document.flags?.[MODULE_ID]?.type && d !== this)
       .map(d => d.document.sort ?? 0);
-    for (const [label, icon, toBack] of [["Send to Back", "fa-arrow-down", true], ["Bring to Front", "fa-arrow-up", false]]) {
+    for (const [label, icon, toBack] of [[t("IB.Menu.SendToBack"), "fa-arrow-down", true], [t("IB.Menu.BringToFront"), "fa-arrow-up", false]]) {
       const opt = document.createElement('div');
       opt.innerHTML = `<i class="fas ${icon}"></i> ${label}`;
       opt.classList.add('ib-context-menu-item');
@@ -817,8 +818,8 @@ export class CustomDrawing extends Drawing {
       const isHidden = this.document.hidden;
       const toggleVisOption = document.createElement('div');
       toggleVisOption.innerHTML = isHidden
-        ? '<i class="fas fa-eye"></i> Reveal to Players'
-        : '<i class="fas fa-eye-slash"></i> Hide from Players';
+        ? `<i class="fas fa-eye"></i> ${t("IB.Menu.RevealToPlayers")}`
+        : `<i class="fas fa-eye-slash"></i> ${t("IB.Menu.HideFromPlayers")}`;
       toggleVisOption.classList.add('ib-context-menu-item');
       toggleVisOption.onclick = async (e) => {
         e.stopPropagation();
@@ -833,7 +834,7 @@ export class CustomDrawing extends Drawing {
       const uuid = openableUuid(noteData);
       if (uuid && canOpenLinked(uuid)) {
         const linkOption = document.createElement('div');
-        linkOption.innerHTML = `<i class="fas fa-link"></i> Open`;
+        linkOption.innerHTML = `<i class="fas fa-link"></i> ${t("IB.Menu.Open")}`;
         linkOption.classList.add('ib-context-menu-item');
         linkOption.onclick = async (e) => {
           e.stopPropagation();
@@ -845,15 +846,15 @@ export class CustomDrawing extends Drawing {
     }
 
     const deleteOption = document.createElement('div');
-    deleteOption.innerHTML = '<i class="fas fa-trash"></i> Delete';
+    deleteOption.innerHTML = `<i class="fas fa-trash"></i> ${t("IB.Common.Delete")}`;
     deleteOption.classList.add('ib-context-menu-item');
     deleteOption.onclick = async (e) => {
       e.stopPropagation();
       menu.remove();
 
       const confirm = await foundry.applications.api.DialogV2.confirm({
-        window: { title: "Delete Note" },
-        content: `<p>Are you sure you want to delete this note?</p>`,
+        window: { title: t("IB.Dialog.DeleteNote.Title") },
+        content: `<p>${t("IB.Dialog.DeleteNote.Content")}</p>`,
         rejectClose: false,
         modal: true
       });
@@ -869,8 +870,8 @@ export class CustomDrawing extends Drawing {
       const toHandout = noteData.type === "photo";
       const frameOption = document.createElement('div');
       frameOption.innerHTML = toHandout
-        ? '<i class="fas fa-image"></i> Show as Handout'
-        : '<i class="fa-solid fa-camera-polaroid"></i> Show as Photo';
+        ? `<i class="fas fa-image"></i> ${t("IB.Menu.ShowAsHandout")}`
+        : `<i class="fa-solid fa-camera-polaroid"></i> ${t("IB.Menu.ShowAsPhoto")}`;
       frameOption.classList.add('ib-context-menu-item');
       frameOption.onclick = async (e) => {
         e.stopPropagation();
@@ -885,7 +886,7 @@ export class CustomDrawing extends Drawing {
     if (STAMPABLE_TYPES.includes(noteData.type)) {
       const stampItem = document.createElement('div');
       stampItem.classList.add('ib-context-menu-item', 'ib-has-submenu');
-      stampItem.innerHTML = '<i class="fas fa-stamp"></i><span style="flex:1">Stamp</span><i class="fas fa-caret-right"></i>';
+      stampItem.innerHTML = `<i class="fas fa-stamp"></i><span style="flex:1">${t("IB.Menu.Stamp")}</span><i class="fas fa-caret-right"></i>`;
 
       const submenu = document.createElement('div');
       submenu.classList.add('ib-submenu');
@@ -916,7 +917,7 @@ export class CustomDrawing extends Drawing {
 
         const removeStampItem = document.createElement('div');
         removeStampItem.classList.add('ib-context-menu-item');
-        removeStampItem.innerHTML = '<i class="fas fa-times"></i> Remove Stamp';
+        removeStampItem.innerHTML = `<i class="fas fa-times"></i> ${t("IB.Menu.RemoveStamp")}`;
         removeStampItem.onclick = async (e) => {
           e.stopPropagation();
           menu.remove();
@@ -1949,7 +1950,7 @@ export class CustomDrawing extends Drawing {
     const newDoc = await createNote(targetType, { x: savedX, y: savedY });
 
     if (!newDoc?.id) {
-      ui.notifications.error("Investigation Board: Could not create replacement note — conversion aborted.");
+      ui.notifications.error(t("IB.Notify.ConvertFailed"));
       return;
     }
 

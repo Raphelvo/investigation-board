@@ -10,6 +10,7 @@ import {
   revealOf, nextReveal, cycleReveal, panToRegion, regionImage, regionSight, getSight, isRevelationScene,
   setReveal, sceneAlternates, everyoneOf, setEveryone, alternateOf,
 } from "./revelation.js";
+import { t as loc } from "./i18n.js";
 
 /**
  * Journal clue controls: the GM's case journal becomes a control sheet for Case Files.
@@ -59,16 +60,16 @@ const LEVEL_ICON = { hidden: "magnifying-glass", partial: "user-secret", full: "
  */
 const setIcon = (i, name) => { if (i) i.dataset.icon = String(name ?? "").replace(/^fa-/, "") || "magnifying-glass"; };
 const LEVEL_TITLE = {
-  hidden: "Not discovered",
-  partial: "Partially discovered · name hidden",
-  full: "Discovered by players",
+  hidden: "IB.Clues.Level.hidden",
+  partial: "IB.Clues.Level.partial",
+  full: "IB.Clues.Level.full",
 };
 
 // Reveal controls: a region's level, shown with the same three button states.
 const REVEAL_STATE = { hidden: "hidden", seers: "partial", all: "full" };
 const REVEAL_ICON = { hidden: "cloud", seers: "layer-group", all: "circle-check" };
-const REVEAL_TITLE = { hidden: "Veiled", seers: "Seers only", all: "Revealed" };
-const REVEAL_NEXT = { hidden: "veil", seers: "seers only", all: "reveal" };
+const REVEAL_TITLE = { hidden: "IB.Maps.State.hidden", seers: "IB.Maps.State.seers", all: "IB.Maps.State.all" };
+const REVEAL_NEXT = { hidden: "IB.Clues.Next.veil", seers: "IB.Clues.Next.seers", all: "IB.Clues.Next.reveal" };
 
 const regionOf = uuid => {
   const doc = uuid?.includes(".") ? fromUuidSync(uuid, { strict: false }) : null;
@@ -134,7 +135,7 @@ function buildControl({ type, key, label, page, hotspot = null, photo = false, a
     <a class="ib-clue-btn ib-clue-activate" role="button"><i class="ib-icon" data-icon="person-walking-arrow-right"></i></a>
     <a class="ib-clue-btn ib-clue-show" role="button" hidden><i class="ib-icon" data-icon="eye"></i></a>
     <a class="ib-clue-btn ib-clue-alt" role="button" hidden><i class="ib-icon" data-icon="layer-group"></i></a>`;
-  el.querySelector(".ib-clue-label").textContent = label || "Clue";
+  el.querySelector(".ib-clue-label").textContent = label || loc("IB.Clues.Clue");
   if (photo) stylePhoto(el, key);
   updateControl(el);
   return el;
@@ -145,7 +146,7 @@ function buildRedacted(label, photo = false) {
   const el = document.createElement("span");
   el.className = `ib-clue-redacted${photo ? " ib-clue-redacted--photo" : ""}`;
   el.textContent = photo ? "" : " ".repeat(Math.max(3, Math.min(40, (label ?? "").length)));
-  el.dataset.ibTip = "Redacted";
+  el.dataset.ibTip = loc("IB.Clues.Redacted");
   return el;
 }
 
@@ -205,7 +206,7 @@ function updateRevealControl(el) {
     img.hidden = !pic;
   }
 
-  setLinkTip(el, gm ? "Find on map · double-click: Maps" : "Find on map");
+  setLinkTip(el, gm ? loc("IB.Clues.TipRegionGM") : loc("IB.Maps.FindOnMap"));
 
   const reveal = el.querySelector(".ib-clue-reveal");
   const state = REVEAL_STATE[level];
@@ -213,12 +214,12 @@ function updateRevealControl(el) {
   el.dataset.ibLevel = state;
   reveal.className = `ib-clue-btn ib-clue-reveal is-${state}`;
   setIcon(reveal.querySelector("i"), REVEAL_ICON[level]);
-  let tip = "Region deleted";
+  let tip = loc("IB.Clues.RegionDeleted");
   if (region) {
     const sight = level === "seers" ? getSight(regionSight(region))?.name : null;
-    tip = `${REVEAL_TITLE[level]}${sight ? ` (${sight})` : ""}`;
-    if (!isRevelationScene(region.parent)) tip += " · not in Maps";
-    else if (gm) tip += ` · click: ${REVEAL_NEXT[nextReveal(region)]}`;
+    tip = sight ? loc("IB.Clues.StateWithSight", { state: loc(REVEAL_TITLE[level]), sight }) : loc(REVEAL_TITLE[level]);
+    if (!isRevelationScene(region.parent)) tip += loc("IB.Clues.NotInMapsSuffix");
+    else if (gm) tip += loc("IB.Clues.ClickSuffix", { next: loc(REVEAL_NEXT[nextReveal(region)]) });
   }
   reveal.dataset.ibTip = tip;
   el.querySelector(".ib-clue-show").hidden = true;
@@ -253,7 +254,7 @@ function updateMapControl(el) {
     if (pic && img.getAttribute("src") !== pic) img.src = pic;
     img.hidden = !pic;
   }
-  setLinkTip(el, gm ? "View (only you) · double-click: Maps" : "Map");
+  setLinkTip(el, gm ? loc("IB.Clues.TipMapGM") : loc("IB.Clues.Map"));
 
   // Reveal all / veil all
   const reveal = el.querySelector(".ib-clue-reveal");
@@ -265,14 +266,14 @@ function updateMapControl(el) {
   el.dataset.ibLevel = state;
   reveal.className = `ib-clue-btn ib-clue-reveal is-${state}`;
   setIcon(reveal.querySelector("i"), all ? "circle-check" : "cloud");
-  reveal.dataset.ibTip = `${shown}/${regions.length} revealed${gm ? ` · ${all ? "veil all" : "reveal all"}` : ""}`;
+  reveal.dataset.ibTip = gm ? loc(all ? "IB.Clues.MapRevealedVeilAll" : "IB.Clues.MapRevealedRevealAll", { shown, total: regions.length }) : loc("IB.Clues.MapRevealed", { shown, total: regions.length });
 
   // Alternate map shown to everyone
   const alt = el.querySelector(".ib-clue-alt");
   alt.hidden = !(gm && inMaps && showableAlternates(scene).length);
   alt.classList.toggle("is-active", !!everyone);
-  alt.dataset.ibTip = everyone ? `Everyone sees ${getSight(everyone)?.name ?? "?"}` : "Alternate map for everyone";
-  if (!inMaps && scene) reveal.dataset.ibTip = "Not in Maps";
+  alt.dataset.ibTip = everyone ? loc("IB.Clues.EveryoneSees", { name: getSight(everyone)?.name ?? "?" }) : loc("IB.Clues.AltForEveryone");
+  if (!inMaps && scene) reveal.dataset.ibTip = loc("IB.Clues.NotInMaps");
 
   el.querySelector(".ib-clue-show").hidden = true;
   el.querySelector(".ib-clue-activate").hidden = true;
@@ -303,8 +304,8 @@ function updateControl(el) {
   }
 
   setLinkTip(el, type === "activate"
-    ? (gm ? "View (only you)" : "Scene")
-    : "Find notes · double-click: open");
+    ? (gm ? loc("IB.Maps.ViewOnlyYou") : loc("IB.Clues.Scene"))
+    : loc("IB.Clues.TipClue"));
 
   // Discovery button
   const reveal = el.querySelector(".ib-clue-reveal");
@@ -314,10 +315,10 @@ function updateControl(el) {
     el.dataset.ibLevel = level;
     reveal.className = `ib-clue-btn ib-clue-reveal is-${level}`;
     setIcon(reveal.querySelector("i"), LEVEL_ICON[level]);
-    let tip = entry ? LEVEL_TITLE[level] : "Not in Case Files yet";
+    let tip = entry ? loc(LEVEL_TITLE[level]) : loc("IB.Clues.NotInCaseFiles");
     if (gm) {
       const next = entry ? markerInfo(entry).next : (kind === "actor" ? "partial" : "full");
-      tip += ` · click: ${{ hidden: "hide", partial: "partial", full: "reveal" }[next]}`;
+      tip += loc("IB.Clues.ClickSuffix", { next: loc({ hidden: "IB.Clues.Next.hide", partial: "IB.Clues.Next.partial", full: "IB.Clues.Next.reveal" }[next]) });
     }
     reveal.dataset.ibTip = tip;
   }
@@ -326,7 +327,7 @@ function updateControl(el) {
   const show = el.querySelector(".ib-clue-show");
   show.hidden = !(gm && type === "clue" && canShowKind(kind) && (entry || doc));
   if (!show.hidden) {
-    show.dataset.ibTip = "Show to players";
+    show.dataset.ibTip = loc("IB.CaseFiles.ShowToPlayers");
   }
 
   // Activate button: stand-alone control, or any scene clue
@@ -335,7 +336,7 @@ function updateControl(el) {
   act.hidden = !scene;
   if (scene) {
     act.classList.toggle("is-active", !!scene.active);
-    act.dataset.ibTip = scene.active ? "Active scene" : (gm ? "Activate scene" : "Scene");
+    act.dataset.ibTip = scene.active ? loc("IB.Clues.ActiveScene") : (gm ? loc("IB.Clues.ActivateScene") : loc("IB.Clues.Scene"));
   }
 }
 
@@ -361,8 +362,8 @@ async function activate(el) {
   if (!isGM()) return;
   const entry = el.dataset.ibType === "clue" ? resolveClue(el.dataset.ibClue) : null;
   const scene = sceneOf(entry?.sourceUuid ?? el.dataset.ibClue);
-  if (!scene) return ui.notifications.warn("Investigation Board: that scene no longer exists.");
-  if (scene.active) return ui.notifications.info(`Investigation Board: "${scene.name}" is already the active scene.`);
+  if (!scene) return ui.notifications.warn(loc("IB.Notify.SceneGone"));
+  if (scene.active) return ui.notifications.info(loc("IB.Notify.AlreadyActive", { name: scene.name }));
   await scene.activate();
 }
 
@@ -375,7 +376,7 @@ async function onLinkClick(el) {
     const region = regionOf(el.dataset.ibClue);
     if (region && await panToRegion(region)) return;
     const label = el.querySelector(".ib-clue-label").textContent;
-    return ui.notifications.info(`Investigation Board: "${label}" ${!region ? "no longer exists" : isGM() ? "can't be shown" : "isn't revealed on this map"}.`);
+    return ui.notifications.info(loc(!region ? "IB.Clues.RegionGone" : isGM() ? "IB.Clues.RegionCantShow" : "IB.Clues.RegionNotRevealed", { name: label }));
   }
   if (el.dataset.ibType === "activate") {
     if (isGM()) await sceneOf(el.dataset.ibClue)?.view();
@@ -383,7 +384,7 @@ async function onLinkClick(el) {
   }
   const target = targetOf(el);
   if (await panToEntry(target)) return;
-  ui.notifications.info(`Investigation Board: "${el.querySelector(".ib-clue-label").textContent}" has no ${isGM() ? "" : "visible "}note on the board${isGM() ? " yet" : " here"}.`);
+  ui.notifications.info(loc(isGM() ? "IB.Clues.NoNoteGM" : "IB.Clues.NoNotePlayer", { name: el.querySelector(".ib-clue-label").textContent }));
 }
 
 async function onLinkOpen(el) {
@@ -416,7 +417,7 @@ function bindControls(container, { signal } = {}) {
       if (el.dataset.ibType === "map") return toggleMapReveal(el);
       if (el.dataset.ibType !== "reveal") return cycleClue(el.dataset.ibClue);
       const region = regionOf(el.dataset.ibClue);
-      return region ? cycleReveal(region) : ui.notifications.warn("Investigation Board: that region no longer exists.");
+      return region ? cycleReveal(region) : ui.notifications.warn(loc("IB.Notify.RegionGone"));
     }
     if (part.matches(".ib-clue-activate")) return activate(el);
     if (part.matches(".ib-clue-show")) return isGM() && showClue(el.dataset.ibClue);
@@ -444,19 +445,19 @@ function bindControls(container, { signal } = {}) {
   const inText = el => !!el && !el.dataset.ibHotspot;
   new foundry.applications.ux.ContextMenu(container, ".ib-clue", [
     {
-      label: "Show as Photo",
+      label: loc("IB.Menu.ShowAsPhoto"),
       icon: "fa-solid fa-camera-polaroid",
       visible: el => inText(el) && !el.dataset.ibPhoto && canEdit(el),
       onClick: (event, el) => setPhoto(el, true),
     },
     {
-      label: "Show as Link",
+      label: loc("IB.Clues.ShowAsLink"),
       icon: "fa-solid fa-link",
       visible: el => inText(el) && !!el.dataset.ibPhoto && canEdit(el),
       onClick: (event, el) => setPhoto(el, false),
     },
     {
-      label: "Remove Clue Control",
+      label: loc("IB.Clues.RemoveControl"),
       icon: "fa-solid fa-link-slash",
       visible: el => canEdit(el),
       onClick: (event, el) => removeControl(el),
@@ -481,14 +482,14 @@ function openAltMenu(el, button) {
   const scene = sceneOf(el.dataset.ibClue);
   if (!scene) return;
   const current = everyoneOf(scene);
-  const choices = [{ id: null, name: "Normal map", src: scene.thumb || scene.background?.src }, ...showableAlternates(scene)
+  const choices = [{ id: null, name: loc("IB.Clues.NormalMap"), src: scene.thumb || scene.background?.src }, ...showableAlternates(scene)
     .map(({ sight, src }) => ({ id: sight.id, name: sight.name, src }))];
 
   const menu = document.createElement("div");
   menu.className = "ib-alt-menu";
   const heading = document.createElement("div");
   heading.className = "ib-alt-menu-title";
-  heading.textContent = "Everyone sees";
+  heading.textContent = loc("IB.Clues.EveryoneSeesHeading");
   menu.append(heading);
   for (const c of choices) {
     const item = document.createElement("a");
@@ -693,11 +694,11 @@ function bindHotspotDrop(frame, img, page) {
       } else {
         await addDocuments([doc], null, { quiet: true });
         const entry = findEntryBySource(doc.uuid);
-        if (!entry) return ui.notifications.warn(`Investigation Board: "${doc.name}" can't be a Case Files clue.`);
+        if (!entry) return ui.notifications.warn(loc("IB.Notify.NotAClue", { name: doc.name }));
         control = { type: "clue", key: clueKey(entry), label: entry.label };
       }
     } else {
-      return ui.notifications.warn("Investigation Board: drop a Case Files clue, a map or region, or an Actor, Item, Scene, page or sound.");
+      return ui.notifications.warn(loc("IB.Notify.HotspotDropKinds"));
     }
 
     const list = [...(page.getFlag(MODULE_ID, HOTSPOTS) ?? []), { id: foundry.utils.randomID(), ...control, x, y }];

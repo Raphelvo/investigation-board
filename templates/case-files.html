@@ -1,5 +1,5 @@
 <div class="ib-case-files">
-    <nav class="ib-case-tabs" aria-label="Case Files">
+    <nav class="ib-case-tabs" aria-label="{{localize 'IB.CaseFiles.CaseFiles'}}">
         {{#each tabs}}
         <a class="ib-case-tab {{#if this.active}}active{{/if}}" data-action="setTab" data-tab="{{this.id}}" aria-pressed="{{#if this.active}}true{{else}}false{{/if}}"><i class="fa-solid {{this.icon}}"></i> {{this.label}}</a>
         {{/each}}
@@ -8,24 +8,24 @@
 {{> "modules/investigation-board/templates/case-maps.html" maps}}
 {{else}}
     <div class="ib-case-toolbar">
-        <input type="search" class="ib-case-filter" placeholder="Filter" value="{{filter}}" data-focus-key="filter" aria-label="Filter">
-        <div class="ib-case-views" role="group" aria-label="Sort within groups">
+        <input type="search" class="ib-case-filter" placeholder="{{localize 'IB.Common.Filter'}}" value="{{filter}}" data-focus-key="filter" aria-label="{{localize 'IB.Common.Filter'}}">
+        <div class="ib-case-views" role="group" aria-label="{{localize 'IB.CaseFiles.SortWithinGroups'}}">
             {{#each sorts}}
             <button type="button" class="ib-case-icon-btn {{#if this.active}}active{{/if}}" data-action="setSort" data-mode="{{this.id}}" data-ib-tip="{{this.tooltip}}" aria-label="{{this.tooltip}}" aria-pressed="{{#if this.active}}true{{else}}false{{/if}}">
                 <i class="fa-solid {{this.icon}}"></i>
             </button>
             {{/each}}
         </div>
-        <button type="button" class="ib-case-icon-btn" data-action="addGroup" data-ib-tip="New group" aria-label="New group">
+        <button type="button" class="ib-case-icon-btn" data-action="addGroup" data-ib-tip="{{localize 'IB.CaseFiles.NewGroup'}}" aria-label="{{localize 'IB.CaseFiles.NewGroup'}}">
             <i class="fa-solid fa-folder-plus"></i>
         </button>
-        <button type="button" class="ib-case-icon-btn" data-action="exportFiles" data-ib-tip="Export" aria-label="Export Case Files">
+        <button type="button" class="ib-case-icon-btn" data-action="exportFiles" data-ib-tip="{{localize 'IB.CaseFiles.Export'}}" aria-label="{{localize 'IB.CaseFiles.ExportCaseFiles'}}">
             <i class="fa-solid fa-arrow-up-from-bracket"></i>
         </button>
-        <button type="button" class="ib-case-icon-btn" data-action="importFiles" data-ib-tip="Import (merges)" aria-label="Import Case Files">
+        <button type="button" class="ib-case-icon-btn" data-action="importFiles" data-ib-tip="{{localize 'IB.CaseFiles.ImportMerges'}}" aria-label="{{localize 'IB.CaseFiles.ImportCaseFiles'}}">
             <i class="fa-solid fa-arrow-down-from-bracket"></i>
         </button>
-        <button type="button" class="ib-case-icon-btn ib-case-reset-all" data-action="resetAll" data-ib-tip="Hide everything" aria-label="Reset all" {{#unless anyRevealed}}disabled{{/unless}}>
+        <button type="button" class="ib-case-icon-btn ib-case-reset-all" data-action="resetAll" data-ib-tip="{{localize 'IB.CaseFiles.HideEverything'}}" aria-label="{{localize 'IB.CaseFiles.ResetAll'}}" {{#unless anyRevealed}}disabled{{/unless}}>
             <i class="fa-solid fa-arrow-rotate-left"></i>
         </button>
     </div>
@@ -34,63 +34,63 @@
         {{#if empty}}
         <div class="ib-case-empty">
             <i class="fa-solid fa-box-archive"></i>
-            <span>Drop Actors, Items, Scenes or Journals here</span>
+            <span>{{localize "IB.CaseFiles.DropActorsItemsScenesOrJournals"}}</span>
         </div>
         {{/if}}
 
         {{#each sections}}
         <section class="ib-case-group {{#if this.collapsed}}collapsed{{/if}}" data-group-id="{{this.id}}">
             <header class="ib-case-group-header">
-                <a class="ib-case-chevron" data-action="toggleCollapse" aria-label="Collapse"><i class="fa-solid fa-chevron-down"></i></a>
+                <a class="ib-case-chevron" data-action="toggleCollapse" aria-label="{{localize 'IB.Common.Collapse'}}"><i class="fa-solid fa-chevron-down"></i></a>
                 {{#if this.ungrouped}}
                 <span class="ib-case-group-name">{{this.name}}</span>
                 {{else}}
-                <input type="text" class="ib-case-group-name" name="groupName" value="{{this.name}}" data-focus-key="gname:{{this.id}}" aria-label="Group name">
+                <input type="text" class="ib-case-group-name" name="groupName" value="{{this.name}}" data-focus-key="gname:{{this.id}}" aria-label="{{localize 'IB.CaseFiles.GroupName'}}">
                 {{/if}}
                 {{#if this.count}}
-                <a class="ib-case-count ib-case-toggle{{#if this.allRevealed}} is-revealed{{else if this.revealedCount}} is-partial{{/if}}" data-action="toggleGroupDiscovery" data-ib-tip="{{#if this.allRevealed}}Hide all{{else}}Reveal all{{/if}}"><i class="fa-solid {{#if this.allRevealed}}fa-circle-check{{else}}fa-box-archive{{/if}}"></i> {{this.revealedCount}}/{{this.count}}</a>
+                <a class="ib-case-count ib-case-toggle{{#if this.allRevealed}} is-revealed{{else if this.revealedCount}} is-partial{{/if}}" data-action="toggleGroupDiscovery" data-ib-tip="{{#if this.allRevealed}}{{localize 'IB.CaseFiles.HideAll'}}{{else}}{{localize 'IB.Common.RevealAll'}}{{/if}}"><i class="fa-solid {{#if this.allRevealed}}fa-circle-check{{else}}fa-box-archive{{/if}}"></i> {{this.revealedCount}}/{{this.count}}</a>
                 {{/if}}
                 {{#if this.revealedCount}}
-                <a class="ib-case-tool ib-case-hover" data-action="resetGroup" data-ib-tip="Hide group"><i class="fa-solid fa-arrow-rotate-left"></i></a>
+                <a class="ib-case-tool ib-case-hover" data-action="resetGroup" data-ib-tip="{{localize 'IB.CaseFiles.HideGroup'}}"><i class="fa-solid fa-arrow-rotate-left"></i></a>
                 {{/if}}
                 {{#unless this.ungrouped}}
-                <a class="ib-case-tool {{#if this.comment}}active{{/if}}" data-action="toggleComment" data-ib-tip="GM comment"><i class="fa-solid fa-feather-pointed"></i></a>
-                <a class="ib-case-tool ib-case-hover" data-action="removeGroup" data-ib-tip="Delete group"><i class="fa-solid fa-trash"></i></a>
+                <a class="ib-case-tool {{#if this.comment}}active{{/if}}" data-action="toggleComment" data-ib-tip="{{localize 'IB.CaseFiles.GMComment'}}"><i class="fa-solid fa-feather-pointed"></i></a>
+                <a class="ib-case-tool ib-case-hover" data-action="removeGroup" data-ib-tip="{{localize 'IB.CaseFiles.DeleteGroup'}}"><i class="fa-solid fa-trash"></i></a>
                 {{/unless}}
             </header>
             {{#if this.showComment}}
-            <textarea name="groupComment" rows="1" placeholder="GM comment" data-focus-key="gcomment:{{this.id}}">{{this.comment}}</textarea>
+            <textarea name="groupComment" rows="1" placeholder="{{localize 'IB.CaseFiles.GMComment'}}" data-focus-key="gcomment:{{this.id}}">{{this.comment}}</textarea>
             {{/if}}
 
             <ol class="ib-case-entries">
                 {{#each this.entries}}
                 <li class="ib-case-entry {{#if this.revealed}}is-revealed{{/if}} {{#if this.partial}}is-partial{{/if}} {{#if this.missing}}is-missing{{/if}}" data-entry-id="{{this.id}}" data-search="{{this.search}}">
-                    <div class="ib-case-thumb" draggable="true" data-ib-tip="Drag to board or group">
+                    <div class="ib-case-thumb" draggable="true" data-ib-tip="{{localize 'IB.CaseFiles.DragToBoardOrGroup'}}">
                         {{#if this.image}}<img src="{{this.image}}" alt="" draggable="false" loading="lazy">{{else}}<i class="fa-solid {{this.icon}}"></i>{{/if}}
                         <span class="ib-case-kind"><i class="fa-solid {{this.icon}}"></i></span>
                     </div>
                     <div class="ib-case-main">
-                        <input type="text" class="ib-case-label" name="label" value="{{this.label}}" data-focus-key="label:{{this.id}}" aria-label="Name">
-                        {{#if this.missing}}<small class="ib-case-warning"><i class="fa-solid fa-triangle-exclamation"></i> Source deleted</small>{{/if}}
+                        <input type="text" class="ib-case-label" name="label" value="{{this.label}}" data-focus-key="label:{{this.id}}" aria-label="{{localize 'IB.CaseFiles.Name'}}">
+                        {{#if this.missing}}<small class="ib-case-warning"><i class="fa-solid fa-triangle-exclamation"></i> {{localize "IB.CaseFiles.SourceDeleted"}}</small>{{/if}}
                         {{#if this.showComment}}
-                        <textarea name="comment" rows="1" placeholder="GM comment" data-focus-key="comment:{{this.id}}">{{this.comment}}</textarea>
+                        <textarea name="comment" rows="1" placeholder="{{localize 'IB.CaseFiles.GMComment'}}" data-focus-key="comment:{{this.id}}">{{this.comment}}</textarea>
                         {{/if}}
                     </div>
                     <div class="ib-case-tools">
-                        <a class="ib-case-tool ib-case-hover" data-action="removeEntry" data-ib-tip="Remove from Case Files"><i class="fa-solid fa-xmark"></i></a>
+                        <a class="ib-case-tool ib-case-hover" data-action="removeEntry" data-ib-tip="{{localize 'IB.CaseFiles.RemoveFromCaseFiles'}}"><i class="fa-solid fa-xmark"></i></a>
                         {{#if this.noteCount}}
-                        <a class="ib-case-notes" data-action="panTo" data-ib-tip="Find notes"><i class="fa-solid fa-thumbtack"></i>{{this.noteCount}}</a>
+                        <a class="ib-case-notes" data-action="panTo" data-ib-tip="{{localize 'IB.CaseFiles.FindNotes'}}"><i class="fa-solid fa-thumbtack"></i>{{this.noteCount}}</a>
                         {{/if}}
-                        <a class="ib-case-tool {{#if this.comment}}active{{else}}ib-case-hover{{/if}}" data-action="toggleComment" data-ib-tip="GM comment"><i class="fa-solid fa-feather-pointed"></i></a>
-                        {{#if this.canShow}}<a class="ib-case-tool ib-case-hover" data-action="showToPlayers" data-ib-tip="Show to players"><i class="fa-solid fa-eye"></i></a>{{/if}}
-                        <a class="ib-case-tool ib-case-hover" data-action="placeEntry" data-ib-tip="Add to board"><i class="fa-solid fa-square-plus"></i></a>
-                        {{#unless this.missing}}<a class="ib-case-tool ib-case-hover" data-action="openSource" data-ib-tip="Open source"><i class="fa-solid fa-up-right-from-square"></i></a>{{/unless}}
+                        <a class="ib-case-tool {{#if this.comment}}active{{else}}ib-case-hover{{/if}}" data-action="toggleComment" data-ib-tip="{{localize 'IB.CaseFiles.GMComment'}}"><i class="fa-solid fa-feather-pointed"></i></a>
+                        {{#if this.canShow}}<a class="ib-case-tool ib-case-hover" data-action="showToPlayers" data-ib-tip="{{localize 'IB.CaseFiles.ShowToPlayers'}}"><i class="fa-solid fa-eye"></i></a>{{/if}}
+                        <a class="ib-case-tool ib-case-hover" data-action="placeEntry" data-ib-tip="{{localize 'IB.CaseFiles.AddToBoard'}}"><i class="fa-solid fa-square-plus"></i></a>
+                        {{#unless this.missing}}<a class="ib-case-tool ib-case-hover" data-action="openSource" data-ib-tip="{{localize 'IB.CaseFiles.OpenSource'}}"><i class="fa-solid fa-up-right-from-square"></i></a>{{/unless}}
                     </div>
                     <a class="ib-case-discovery{{this.marker.cls}}" data-action="cycleDiscovery" data-ib-tip="{{this.marker.hint}}" aria-label="{{this.marker.hint}}"><i class="fa-solid {{this.marker.icon}}"></i></a>
                 </li>
                 {{/each}}
             </ol>
-            {{#unless this.count}}<div class="ib-case-drop-hint">Drop here</div>{{/unless}}
+            {{#unless this.count}}<div class="ib-case-drop-hint">{{localize "IB.CaseFiles.DropHere"}}</div>{{/unless}}
         </section>
         {{/each}}
     </div>

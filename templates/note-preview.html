@@ -3,9 +3,9 @@
         <div class="preview-image-container">
             {{#if (eq noteType "photo")}}
                 <div class="photo-frame-wrapper">
-                    <img src="{{framePath}}" class="photo-frame" alt="Frame" />
+                    <img src="{{framePath}}" class="photo-frame" alt="{{localize 'IB.Preview.Frame'}}" />
                     <div class="photo-content">
-                        <img src="{{image}}" class="user-photo" alt="Note Image" />
+                        <img src="{{image}}" class="user-photo" alt="{{localize 'IB.Preview.NoteImage'}}" />
                     </div>
                     <div class="photo-frame-text {{fontClass}} ib-editable-text"
                          contenteditable="true"
@@ -15,7 +15,7 @@
             {{else if (eq noteType "media")}}
                 <div class="media-preview-container">
                     <div class="cassette-wrapper">
-                        <img src="{{image}}" class="cassette-image" alt="Cassette" />
+                        <img src="{{image}}" class="cassette-image" alt="{{localize 'IB.Preview.Cassette'}}" />
                         <div class="cassette-reels">
                             <div class="reel left"></div>
                             <div class="reel right"></div>
@@ -33,19 +33,19 @@
                             
                             {{#if isGM}}
                                 <div class="gm-broadcast-section">
-                                    <button type="button" class="play-btn global-toggle {{#if isGlobalActive}}active{{/if}}" data-type="global" title="Play for all players">
+                                    <button type="button" class="play-btn global-toggle {{#if isGlobalActive}}active{{/if}}" data-type="global" title="{{localize 'IB.Preview.PlayForAllPlayers'}}">
                                         <i class="fas {{#if isGlobalActive}}fa-stop{{else}}fa-broadcast-tower{{/if}}"></i> 
-                                        <span>{{#if isGlobalActive}}Stop for All{{else}}Play for All{{/if}}</span>
+                                        <span>{{#if isGlobalActive}}{{localize "IB.Preview.StopForAll"}}{{else}}{{localize "IB.Preview.PlayForAll"}}{{/if}}</span>
                                     </button>
                                 </div>
                             {{/if}}
                         </div>
                     {{else}}
-                        <div class="no-audio-msg">No audio file linked to this note.</div>
+                        <div class="no-audio-msg">{{localize "IB.Preview.NoAudioFileLinkedToThis"}}</div>
                     {{/if}}
                 </div>
             {{else}}
-                <img src="{{image}}" class="handout-image" alt="Handout Image" />
+                <img src="{{image}}" class="handout-image" alt="{{localize 'IB.Preview.HandoutImage'}}" />
             {{/if}}
         </div>
     {{/if}}
@@ -56,11 +56,11 @@
                 {{#if (eq noteType "sticky")}}
                     <div class="sticky-paper-container">
                         <div class="sticky-tint-mask" style="background-color: {{tint}}; -webkit-mask-image: url('{{backgroundPath}}'); mask-image: url('{{backgroundPath}}'); --sticky-tint: {{tint}};">
-                            <img src="{{backgroundPath}}" class="sticky-texture-overlay" alt="Sticky Note Texture" />
+                            <img src="{{backgroundPath}}" class="sticky-texture-overlay" alt="{{localize 'IB.Preview.StickyNoteTexture'}}" />
                         </div>
                     </div>
                 {{else}}
-                    <img src="{{backgroundPath}}" class="preview-background-img" alt="Background" />
+                    <img src="{{backgroundPath}}" class="preview-background-img" alt="{{localize 'IB.Preview.Background'}}" />
                 {{/if}}
             {{/if}}
             <div class="preview-text ib-editable-text"
@@ -73,7 +73,7 @@
         
         {{#if (and canViewSensitive enrichedLinkedObject)}}
         <div class="preview-footer">
-            <div class="preview-link-label">Linked Reference:</div>
+            <div class="preview-link-label">{{localize "IB.Preview.LinkedReference"}}</div>
             <div class="preview-link">
                 {{{enrichedLinkedObject}}}
             </div>
@@ -81,7 +81,7 @@
     {{/if}}
 
     <div class="preview-controls">
-        <button type="button" class="edit-note-btn"><i class="fas fa-edit"></i> Edit</button>
-        <button type="button" class="close-preview-btn">Close</button>
+        <button type="button" class="edit-note-btn"><i class="fas fa-edit"></i> {{localize "IB.Preview.Edit"}}</button>
+        <button type="button" class="close-preview-btn">{{localize "IB.Common.Close"}}</button>
     </div>
 </div>

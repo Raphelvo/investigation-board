@@ -5,10 +5,10 @@
             <input type="checkbox" data-permission="{{this.key}}" {{#if this.enabled}}checked{{/if}}>
             <span class="ib-switch-text">
                 <span class="ib-switch-title">
-                    <strong>{{this.label}}</strong>
-                    {{#if this.recommended}}<span class="ib-badge recommended">Recommended</span>{{/if}}
+                    <strong>{{localize this.label}}</strong>
+                    {{#if this.recommended}}<span class="ib-badge recommended">{{localize "IB.Setup.Recommended"}}</span>{{/if}}
                 </span>
-                <small>{{this.hint}}</small>
+                <small>{{localize this.hint}}</small>
             </span>
         </label>
         {{/each}}
@@ -16,9 +16,9 @@
 
     <div class="ib-dialog-buttons">
         <button type="button" class="ib-btn ok" data-action="dismiss">
-            <i class="fas fa-check"></i> Done
+            <i class="fas fa-check"></i> {{localize "IB.Setup.Done"}}
         </button>
-        <button type="button" class="ib-btn disable" data-action="disableWarning" data-tooltip="Don't show again">
+        <button type="button" class="ib-btn disable" data-action="disableWarning" data-tooltip="{{localize 'IB.Setup.DontShowAgain'}}">
             <i class="fas fa-bell-slash"></i>
         </button>
     </div>

@@ -8,6 +8,7 @@ import {
   transitionTypes, defaultTransition, getSights, createSight, updateSight, toggleSeer, removeSight, holdsSightItem, anySightItem,
   getGMView, setGMView,
 } from "../utils/revelation.js";
+import { t as loc } from "../utils/i18n.js";
 
 /**
  * The Case Files "Maps" tab: revelation scenes, their regions and the world's alternate maps
@@ -24,11 +25,11 @@ export const ALT_MAP_DRAG = "IBAltMap";
 export const ALT_ICON = "fa-layer-group";
 
 const MARKERS = {
-  hidden: { icon: "fa-cloud", cls: "", title: "Veiled" },
-  seers: { icon: ALT_ICON, cls: " is-partial", title: "Seers only" },
-  all: { icon: "fa-circle-check", cls: " is-revealed", title: "Revealed" },
+  hidden: { icon: "fa-cloud", cls: "", title: "IB.Maps.State.hidden" },
+  seers: { icon: ALT_ICON, cls: " is-partial", title: "IB.Maps.State.seers" },
+  all: { icon: "fa-circle-check", cls: " is-revealed", title: "IB.Maps.State.all" },
 };
-const NEXT_HINT = { hidden: "veil", seers: "seers only", all: "reveal" };
+const NEXT_HINT = { hidden: "IB.Clues.Next.veil", seers: "IB.Clues.Next.seers", all: "IB.Clues.Next.reveal" };
 
 const pct = v => Math.round((v ?? 0) * 100);
 const VIDEO_EXT = () => Object.keys(CONST.VIDEO_FILE_EXTENSIONS);
@@ -51,13 +52,13 @@ export function prepareMapsContext({ collapsed, veilOpen, altPicker }) {
   const sightViews = sights.map(s => ({
     ...s,
     icon: ALT_ICON,
-    transitions: [{ id: "", label: "Default effect" }, ...transitionTypes()]
+    transitions: [{ id: "", label: loc("IB.Maps.DefaultEffect") }, ...transitionTypes()]
       .map(t => ({ ...t, selected: (s.transition || "") === t.id })),
     previewing: view.sight === s.id,
     seers: players.map(u => {
       const manual = s.users.includes(u.id);
       const viaItem = holdsSightItem(u, s);
-      const tip = viaItem ? `Seer: carries ${s.item.name}` : manual ? "Seer" : "Not a seer";
+      const tip = viaItem ? loc("IB.Maps.SeerCarries", { item: s.item.name }) : manual ? loc("IB.Maps.Seer") : loc("IB.Maps.NotSeer");
       return { id: u.id, name: u.name, color: u.color?.css ?? "#888", on: manual || viaItem, manual, viaItem, tip };
     }),
   }));
@@ -80,7 +81,7 @@ export function prepareMapsContext({ collapsed, veilOpen, altPicker }) {
         sightName: sightName.get(sight) ?? null,
         icon: ALT_ICON,
         level,
-        marker: { ...m, hint: `${m.title} · click: ${NEXT_HINT[nextReveal(r)]}` },
+        marker: { ...m, title: loc(m.title), hint: loc("IB.CaseFiles.MarkerHint", { state: loc(m.title), next: loc(NEXT_HINT[nextReveal(r)]) }) },
         // The scene's alternate maps (and the region's own, should it no longer be attached).
         sightOptions: sights.filter(s => used.has(s.id) || s.id === sight)
           .map(s => ({ id: s.id, name: s.name, selected: s.id === sight })),
@@ -380,31 +381,31 @@ export async function onMapsDrop(event, data) {
 
   if (data?.type === ALT_MAP_DRAG) {
     const scene = sceneOf(target);
-    if (!scene) return ui.notifications.warn("Investigation Board: drop an alternate map on a scene to use it there.");
+    if (!scene) return ui.notifications.warn(loc("IB.Notify.MapsDropAltOnScene"));
     return attachAlternate(scene, data.id);
   }
 
   if (target.matches(".ib-sight-item")) {
     const item = data?.type === "Item" && data.uuid ? await fromUuid(data.uuid) : null;
-    if (!item) return ui.notifications.warn("Investigation Board: drop an Item here. Whoever's character carries one by that name is a seer.");
+    if (!item) return ui.notifications.warn(loc("IB.Notify.MapsDropItem"));
     return updateSight(sightIdOf(target), { item });
   }
 
   if (target.matches(".ib-map-alt")) {
     const src = await imageFromDrop(data, { scenes: true });
-    if (!src) return ui.notifications.warn("Investigation Board: drop an image or a Scene (its map is used) to set this alternate map's image.");
+    if (!src) return ui.notifications.warn(loc("IB.Notify.MapsDropAltImage"));
     return setAlternate(sceneOf(target), sightIdOf(target), src);
   }
 
   if (target.matches(".ib-map-thumb")) {
     const src = await imageFromDrop(data);
-    if (!src) return ui.notifications.warn("Investigation Board: drop an image (from the file browser, a Case Files clue or an image page).");
+    if (!src) return ui.notifications.warn(loc("IB.Notify.MapsDropIllustration"));
     return setRegionImage(regionOf(target), src);
   }
 
   if (data?.type === MAP_REGION_DRAG || data?.type === MAP_SCENE_DRAG) return;
   if (data?.type !== "Scene" || !data.uuid) {
-    return ui.notifications.warn("Investigation Board: drop a Scene here to reveal it region by region.");
+    return ui.notifications.warn(loc("IB.Notify.MapsDropScene"));
   }
   const scene = await fromUuid(data.uuid);
   if (scene) await addMapScene(scene);

@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../config.js";
+import { t as loc } from "./i18n.js";
 import { getActorDisplayName, openDocument } from "./helpers.js";
 import { stripHtml, composeEntryText } from "./creation-utils.js";
 
@@ -270,7 +271,7 @@ export async function addDocuments(docs, groupId = null, { quiet = false } = {})
       id: foundry.utils.randomID(),
       kind,
       sourceUuid: src.uuid,
-      label: (kind === "actor" ? getActorDisplayName(src) : src.name) || "Untitled",
+      label: (kind === "actor" ? getActorDisplayName(src) : src.name) || loc("IB.CaseFiles.Untitled"),
       comment: "",
       revealed: false,
       addedAt: Date.now(),
@@ -286,7 +287,7 @@ export async function addDocuments(docs, groupId = null, { quiet = false } = {})
     built.push(entry);
   }
   if (!built.length) {
-    if (!quiet) ui.notifications.warn("Investigation Board: drop Actors, Items, Scenes, Journals, image/text pages or sounds.");
+    if (!quiet) ui.notifications.warn(loc("IB.Notify.CaseDropKinds"));
     return 0;
   }
 
@@ -320,7 +321,7 @@ export async function addDocuments(docs, groupId = null, { quiet = false } = {})
     return fresh.length;
   });
 
-  if (!added && !quiet) ui.notifications.info("Investigation Board: already in Case Files.");
+  if (!added && !quiet) ui.notifications.info(loc("IB.Notify.CaseAlready"));
   return added ?? 0;
 }
 
@@ -670,7 +671,7 @@ export async function hideDocuments(docs) {
 /* -------------------------------------------- */
 
 /** @returns {Promise<string>} The new group's id */
-export function createGroup(name = "New Group") {
+export function createGroup(name = loc("IB.CaseFiles.NewGroupName")) {
   return mutate(data => {
     const id = foundry.utils.randomID();
     data.groups[id] = { id, name, comment: "", collapsed: false, sort: nextSort(Object.values(data.groups)) };
@@ -739,7 +740,7 @@ export async function importCaseFiles(json) {
   let payload;
   try { payload = JSON.parse(json); } catch { payload = null; }
   if (payload?.format !== EXPORT_FORMAT || typeof payload.entries !== "object") {
-    throw new Error("Not a Case Files export.");
+    throw new Error(loc("IB.CaseFiles.Import.NotExport"));
   }
   const inEntries = Object.values(payload.entries ?? {}).filter(e => e?.kind && KIND_ICONS[e.kind]);
   const inGroups = Object.values(payload.groups ?? {}).filter(g => g?.id);
@@ -759,7 +760,7 @@ export async function importCaseFiles(json) {
       const wasEmpty = !inEntries.some(e => e.groupId === g.id);
       if (!used && !wasEmpty) continue;
       data.groups[g.id] = {
-        id: g.id, name: String(g.name || "Imported"), comment: String(g.comment ?? ""),
+        id: g.id, name: String(g.name || loc("IB.CaseFiles.Imported")), comment: String(g.comment ?? ""),
         collapsed: !!g.collapsed, sort: groupSort,
       };
       groupSort += 10;
@@ -881,7 +882,7 @@ async function registerMediaNotes(drawings) {
     const key = mediaKey(m.kind, m.src);
     if (!files.has(key)) {
       const name = decodeURIComponent(m.src.split("/").pop() ?? "").replace(/\.[^.]+$/, "");
-      files.set(key, { ...m, label: (flags.text ?? "").trim() || name || "Untitled", image: flags.image ?? null, notes: [] });
+      files.set(key, { ...m, label: (flags.text ?? "").trim() || name || loc("IB.CaseFiles.Untitled"), image: flags.image ?? null, notes: [] });
     }
     files.get(key).notes.push(drawing);
   }
@@ -939,10 +940,10 @@ async function ensureClueEntry(key) {
   let entry = resolveClue(key);
   if (!entry) {
     const doc = key?.includes(".") ? await fromUuid(key) : null;
-    if (!doc) { ui.notifications.warn("Investigation Board: this clue's source no longer exists."); return null; }
+    if (!doc) { ui.notifications.warn(loc("IB.Notify.ClueSourceGone")); return null; }
     await addDocuments([doc], null, { quiet: true });
     entry = findEntryBySource(doc.uuid);
-    if (!entry) { ui.notifications.warn(`Investigation Board: "${doc.name}" can't be a Case Files clue.`); return null; }
+    if (!entry) { ui.notifications.warn(loc("IB.Notify.NotAClue", { name: doc.name })); return null; }
   }
   return entry;
 }
@@ -973,7 +974,7 @@ export async function showEntryToPlayers(entryOrId) {
   let entry = typeof entryOrId === "string" ? getEntry(entryOrId) : entryOrId;
   if (!canShowEntry(entry)) return;
   const src = await showImageOf(entry);
-  if (!src) return ui.notifications.warn(`Investigation Board: "${entry.label}" has no image to show.`);
+  if (!src) return ui.notifications.warn(loc("IB.Notify.NoImageToShow", { name: entry.label }));
   if (discoveryOf(entry) === "hidden") {
     await setDiscovery(entry.id, entry.kind === "actor" ? "partial" : "full");
     entry = getEntry(entry.id) ?? entry;
@@ -1028,12 +1029,12 @@ let previewSound = null;
 export async function openEntrySource(entry) {
   if (!entry) return;
   const doc = entry.sourceUuid ? await fromUuid(entry.sourceUuid) : null;
-  if (entry.sourceUuid && !doc) return ui.notifications.warn("Investigation Board: the source document no longer exists.");
+  if (entry.sourceUuid && !doc) return ui.notifications.warn(loc("IB.Notify.SourceGone"));
   if (doc && !isGM() && !doc.testUserPermission(game.user, "LIMITED")) return;
 
   if (entry.kind === "video" && !doc) {
     const note = (collectNotes([entry]).get(entry.id) ?? []).find(n => isGM() || !n.drawing.hidden);
-    if (!note) return ui.notifications.info("Investigation Board: no video note on the board for this clue yet.");
+    if (!note) return ui.notifications.info(loc("IB.Notify.NoVideoNote"));
     const { VideoPlayer } = await import("../apps/video-player.js");
     return new VideoPlayer(note.drawing).render(true);
   }
@@ -1056,9 +1057,9 @@ export async function openEntrySource(entry) {
 /* -------------------------------------------- */
 
 const MARKERS = {
-  hidden: { icon: "fa-box-archive", cls: "", title: "In Case Files · not discovered" },
-  partial: { icon: "fa-user-secret", cls: " is-partial", title: "Partially discovered · name hidden" },
-  full: { icon: "fa-circle-check", cls: " is-revealed", title: "Discovered by players" },
+  hidden: { icon: "fa-box-archive", cls: "", title: "IB.CaseFiles.Marker.hidden" },
+  partial: { icon: "fa-user-secret", cls: " is-partial", title: "IB.CaseFiles.Marker.partial" },
+  full: { icon: "fa-circle-check", cls: " is-revealed", title: "IB.CaseFiles.Marker.full" },
 };
 
 // Clicking a marker steps the entry to its next level: actors cycle hidden → partial →
@@ -1068,7 +1069,7 @@ function nextLevel(entry) {
   if (entry.kind === "actor") return { hidden: "partial", partial: "full", full: "hidden" }[level];
   return level === "hidden" ? "full" : "hidden";
 }
-const NEXT_HINT = { hidden: "hide from players", partial: "partially discover", full: "discover" };
+const NEXT_HINT = { hidden: "IB.CaseFiles.Next.hidden", partial: "IB.CaseFiles.Next.partial", full: "IB.CaseFiles.Next.full" };
 
 /** Make a marker a one-click toggle that doesn't also open/select the row under it. */
 function asToggle(el, onToggle) {
@@ -1093,7 +1094,7 @@ export function markerInfo(entry) {
   const level = discoveryOf(entry);
   const next = nextLevel(entry);
   const m = MARKERS[level];
-  return { level, next, ...m, hint: `${m.title} · click: ${NEXT_HINT[next]}` };
+  return { level, next, ...m, title: loc(m.title), hint: loc("IB.CaseFiles.MarkerHint", { state: loc(m.title), next: loc(NEXT_HINT[next]) }) };
 }
 
 /** Step an entry to its next discovery level (see `nextLevel`). */
@@ -1159,7 +1160,7 @@ function markJournalDirectory(app, html) {
     const all = c.revealed === c.count;
     const badge = document.createElement("span");
     badge.className = `ib-case-count${all ? " is-revealed" : c.revealed ? " is-partial" : ""}`;
-    badge.dataset.ibTip = `${c.revealed}/${c.count} revealed · ${all ? "hide all" : "discover all"}`;
+    badge.dataset.ibTip = loc(all ? "IB.CaseFiles.BadgeHideAll" : "IB.CaseFiles.BadgeDiscoverAll", { shown: c.revealed, total: c.count });
     badge.innerHTML = `<i class="fa-solid ${all ? "fa-circle-check" : "fa-box-archive"}"></i> ${c.count}/${total}`;
     asToggle(badge, () => setDiscovery(c.ids, all ? "hidden" : "full"));
     li.querySelector(".entry-name, .entry-title, a")?.after(badge);
@@ -1215,13 +1216,13 @@ function discoveryMenu(hook, resolve, { actor = false } = {}) {
     };
 
     const items = actor ? [
-      { label: "Partially Discovered", icon: "fa-solid fa-user-secret", visible: unlessOnly("partial"), onClick: discover("partial") },
-      { label: "Fully Discovered", icon: "fa-solid fa-id-card", visible: unlessOnly("full"), onClick: discover("full") },
+      { label: loc("IB.CaseFiles.Menu.Partial"), icon: "fa-solid fa-user-secret", visible: unlessOnly("partial"), onClick: discover("partial") },
+      { label: loc("IB.CaseFiles.Menu.Full"), icon: "fa-solid fa-id-card", visible: unlessOnly("full"), onClick: discover("full") },
     ] : [
-      { label: "Discovered by Players", icon: "fa-solid fa-circle-check", visible: unlessOnly("full"), onClick: discover("full") },
+      { label: loc("IB.CaseFiles.Menu.Discovered"), icon: "fa-solid fa-circle-check", visible: unlessOnly("full"), onClick: discover("full") },
     ];
     items.push({
-      label: "Hide from Players",
+      label: loc("IB.Menu.HideFromPlayers"),
       icon: "fa-solid fa-eye-slash",
       visible: li => !!levels(li) && [...levels(li)].some(l => l !== "hidden"),
       onClick: (event, li) => {

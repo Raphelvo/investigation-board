@@ -2,6 +2,7 @@ import { MODULE_ID } from '../config.js';
 import { getAvailablePinFiles, resolvePinImage } from '../utils/helpers.js';
 import { collaborativeUpdate } from '../utils/socket-handler.js';
 import { drawAllConnectionLines } from '../canvas/connection-manager.js';
+import { t } from "../utils/i18n.js";
 
 const ApplicationV2 = foundry.applications.api.ApplicationV2;
 const HandlebarsApplicationMixin = foundry.applications.api.HandlebarsApplicationMixin;
@@ -13,7 +14,7 @@ export class BatchEditDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: 'div',
     classes: ['investigation-board-dialog', 'ib-batch-edit-dialog'],
     window: {
-      title: 'Batch Edit Notes',
+      title: "IB.Window.BatchEdit",
       resizable: false,
       minimizable: false,
       icon: 'fas fa-layer-group',
@@ -44,13 +45,14 @@ export class BatchEditDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const pinFiles = await getAvailablePinFiles();
 
     const noteTypes = [
-      { id: 'sticky',   label: 'Sticky Notes' },
-      { id: 'photo',    label: 'Photo Notes' },
-      { id: 'index',    label: 'Index Cards' },
-      { id: 'handout',  label: 'Handouts' },
-      { id: 'media',    label: 'Media Notes' },
-      { id: 'pin',      label: 'Pins' },
-      { id: 'document', label: 'Document Notes' },
+      { id: 'sticky',   label: t("IB.BatchEdit.Type.sticky") },
+      { id: 'photo',    label: t("IB.BatchEdit.Type.photo") },
+      { id: 'index',    label: t("IB.BatchEdit.Type.index") },
+      { id: 'handout',  label: t("IB.BatchEdit.Type.handout") },
+      { id: 'media',    label: t("IB.BatchEdit.Type.media") },
+      { id: 'pin',      label: t("IB.BatchEdit.Type.pin") },
+      { id: 'document', label: t("IB.BatchEdit.Type.document") },
+      { id: 'timeline', label: t("IB.BatchEdit.Type.timeline") },
     ];
 
     const pinFileList = pinFiles.map(f => ({
@@ -185,14 +187,14 @@ export class BatchEditDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _applyChanges() {
     if (this.#pinColor === null && this.#connColor === null) {
-      ui.notifications.warn("Investigation Board: Select at least one change to apply.");
+      ui.notifications.warn(t("IB.Notify.BatchNothing"));
       return;
     }
 
     const scope = this._getScope();
     const targets = this._getTargetNotes(scope);
     if (!targets.length) {
-      ui.notifications.warn("Investigation Board: No notes matched the selected scope.");
+      ui.notifications.warn(t("IB.Notify.BatchNoMatch"));
       return;
     }
 
@@ -246,9 +248,9 @@ export class BatchEditDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     drawAllConnectionLines();
 
     const parts = [];
-    if (pinCount)  parts.push(`${pinCount} pin${pinCount !== 1 ? 's' : ''}`);
-    if (connCount) parts.push(`${connCount} connection${connCount !== 1 ? 's' : ''}`);
-    ui.notifications.info(`Investigation Board: Updated ${parts.join(' and ')}.`);
+    if (pinCount)  parts.push(t(pinCount === 1 ? "IB.BatchEdit.OnePin" : "IB.BatchEdit.Pins", { n: pinCount }));
+    if (connCount) parts.push(t(connCount === 1 ? "IB.BatchEdit.OneConnection" : "IB.BatchEdit.Connections", { n: connCount }));
+    ui.notifications.info(t("IB.Notify.BatchDone", { what: parts.join(t("IB.BatchEdit.And")) }));
     this.close();
   }
 }

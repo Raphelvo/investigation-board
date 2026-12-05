@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../config.js";
 import { collaborativeUpdate } from "../utils/socket-handler.js";
+import { t } from "../utils/i18n.js";
 
 /**
  * Small floating palette for one connection string: colour, tape (text + arrow),
@@ -93,7 +94,7 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
   custom.type = "color";
   custom.className = "ib-yarn-custom";
   custom.value = /^#[0-9a-f]{6}$/i.test(conn.color || "") ? conn.color : "#ff0000";
-  custom.dataset.ibTip = "Other color";
+  custom.dataset.ibTip = t("IB.Yarn.OtherColor");
   custom.addEventListener("change", () => pick(custom.value));
   // The system color dialog lives outside the page: keep the palette open meanwhile
   custom.addEventListener("click", () => { keepOpen = true; disarm(); });
@@ -106,7 +107,7 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
   const label = document.createElement("input");
   label.type = "text";
   label.className = "ib-yarn-label";
-  label.placeholder = "Text on tape…";
+  label.placeholder = t("IB.Yarn.TapeText");
   label.maxLength = 60;
   label.value = conn.label ?? "";
   const saveLabel = async () => {
@@ -126,7 +127,7 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
   const arrow = document.createElement("button");
   arrow.type = "button";
   arrow.className = "ib-yarn-arrow";
-  arrow.dataset.ibTip = "Arrow on tape";
+  arrow.dataset.ibTip = t("IB.Yarn.Arrow");
   const showArrow = () => {
     arrow.textContent = ARROW_LABEL[conn.arrow ?? "none"];
     arrow.classList.toggle("active", (conn.arrow ?? "none") !== "none");
@@ -143,12 +144,12 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
   const hypo = document.createElement("button");
   hypo.type = "button";
   hypo.className = "ib-yarn-hypothesis";
-  hypo.dataset.ibTip = "Hypothesis (two colours)";
+  hypo.dataset.ibTip = t("IB.Yarn.Hypothesis");
   hypo.innerHTML = '<i class="fas fa-question"></i>';
   const color2 = document.createElement("input");
   color2.type = "color";
   color2.className = "ib-yarn-color2";
-  color2.dataset.ibTip = "Second colour";
+  color2.dataset.ibTip = t("IB.Yarn.SecondColor");
   color2.value = /^#[0-9a-f]{6}$/i.test(conn.color2 || "") ? conn.color2 : "#f5f5f5";
   const showHypo = () => {
     hypo.classList.toggle("active", !!conn.hypothesis);
@@ -172,7 +173,7 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
     const del = document.createElement("button");
     del.type = "button";
     del.className = "ib-yarn-remove";
-    del.dataset.ibTip = "Remove string";
+    del.dataset.ibTip = t("IB.Yarn.Remove");
     del.innerHTML = '<i class="fas fa-trash"></i>';
     del.addEventListener("click", async () => {
       closeYarnPalette();
@@ -198,7 +199,7 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
   // that opened the palette doesn't close it straight away.
   const onDown = (e) => { if (!el.contains(e.target)) closeYarnPalette(); };
   const onKey = (e) => { if (e.key === "Escape") closeYarnPalette(); };
-  const t = setTimeout(() => {
+  const outsideTimer = setTimeout(() => {
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("keydown", onKey, true);
   }, 0);
@@ -206,7 +207,7 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
   current = {
     el,
     cleanup() {
-      clearTimeout(t);
+      clearTimeout(outsideTimer);
       disarm();
       document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("keydown", onKey, true);

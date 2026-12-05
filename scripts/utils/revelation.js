@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../config.js";
+import { t as loc } from "./i18n.js";
 
 /**
  * Revelation maps — reveal a scene region by region instead of making players explore it.
@@ -104,7 +105,7 @@ export function setEveryone(scene, sightId) {
 export function transitionTypes() {
   const list = Object.values(CONFIG.Canvas?.sceneTransitions ?? {})
     .map(t => ({ id: t.id, label: game.i18n.localize(t.label) }));
-  return [{ id: "none", label: "None" }, ...list];
+  return [{ id: "none", label: loc("IB.Common.None") }, ...list];
 }
 
 export const defaultTransition = () => game.settings.get(MODULE_ID, "mapsTransition") || "fade";
@@ -128,7 +129,7 @@ export function revelationScenes() {
 export async function addMapScene(scene) {
   if (!isGM() || scene?.documentName !== "Scene") return false;
   if (isRevelationScene(scene)) {
-    ui.notifications.info(`Investigation Board: "${scene.name}" is already in Maps.`);
+    ui.notifications.info(loc("IB.Notify.AlreadyInMaps", { name: scene.name }));
     return false;
   }
   const sort = revelationScenes().reduce((m, s) => Math.max(m, mapOf(s).sort ?? 0), 0) + 10;
@@ -255,7 +256,7 @@ function mutateSights(fn) {
   return run;
 }
 
-export function createSight(name = "New Alternate Map") {
+export function createSight(name = loc("IB.Maps.NewAlternateMapName")) {
   if (!isGM()) return;
   return mutateSights(data => {
     const id = foundry.utils.randomID();

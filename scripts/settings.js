@@ -4,6 +4,7 @@ import { NoteDefaultsDialog } from "./apps/note-defaults-dialog.js";
 import { AppearanceDialog } from "./apps/appearance-dialog.js";
 import { SetupWarningDialog } from "./apps/setup-warning.js";
 import { refreshCaseUI } from "./utils/case-files.js";
+import { t } from "./utils/i18n.js";
 
 export const registerSettings = function() {
 
@@ -21,27 +22,27 @@ export const registerSettings = function() {
   // Dialog buttons
   // -------------------------------------------------------------------------
   game.settings.registerMenu(MODULE_ID, "appearanceDefaults", {
-    name: "Appearance",
-    label: "Configure Appearance",
-    hint: "Set font, colors, pin style, and connection line width.",
+    name: "IB.Settings.appearanceDefaults.Name",
+    label: "IB.Settings.appearanceDefaults.Label",
+    hint: "IB.Settings.appearanceDefaults.Hint",
     icon: "fas fa-palette",
     type: AppearanceDialog,
     restricted: false
   });
 
   game.settings.registerMenu(MODULE_ID, "playerSetup", {
-    name: "Player Setup",
-    label: "Configure Player Permissions",
-    hint: "Choose what players can do with the board (drawing tools, file browse/upload) without opening World Permissions.",
+    name: "IB.Settings.playerSetup.Name",
+    label: "IB.Settings.playerSetup.Label",
+    hint: "IB.Settings.playerSetup.Hint",
     icon: "fas fa-user-lock",
     type: SetupWarningDialog,
     restricted: true
   });
 
   game.settings.registerMenu(MODULE_ID, "noteDefaults", {
-    name: "Note Defaults",
-    label: "Configure Note Defaults",
-    hint: "Set default dimensions and placeholder text for each note type.",
+    name: "IB.Settings.noteDefaults.Name",
+    label: "IB.Settings.noteDefaults.Label",
+    hint: "IB.Settings.noteDefaults.Hint",
     icon: "fas fa-sliders",
     type: NoteDefaultsDialog,
     restricted: true
@@ -51,8 +52,8 @@ export const registerSettings = function() {
   // Scale & Layout
   // -------------------------------------------------------------------------
   game.settings.register(MODULE_ID, "autoScale", {
-    name: "Automatic Scale per Scene",
-    hint: "If enabled, the module automatically calculates the ideal scale based on map width. The 'Scene Scale' slider then acts as a global multiplier.",
+    name: "IB.Settings.autoScale.Name",
+    hint: "IB.Settings.autoScale.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -61,8 +62,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "sceneScale", {
-    name: "Scene Scale / Multiplier",
-    hint: "The fixed scale for notes (if Auto-Scale is OFF) or a global multiplier (if Auto-Scale is ON).",
+    name: "IB.Settings.sceneScale.Name",
+    hint: "IB.Settings.sceneScale.Hint",
     scope: "world",
     config: true,
     type: Number,
@@ -75,8 +76,8 @@ export const registerSettings = function() {
   // Appearance — managed via the Appearance dialog
   // -------------------------------------------------------------------------
   game.settings.register(MODULE_ID, "boardTheme", {
-    name: "Board Theme",
-    hint: "Swaps note backgrounds, doc backgrounds, media art, and the pin/stamp folders between visual theme packs.",
+    name: "IB.Settings.boardTheme.Name",
+    hint: "IB.Settings.boardTheme.Hint",
     scope: "world",
     config: false,
     type: String,
@@ -102,7 +103,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "font", {
-    name: "Font",
+    name: "IB.Settings.font.Name",
     scope: "world",
     config: false,
     type: String,
@@ -111,7 +112,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "baseFontSize", {
-    name: "Base Font Size",
+    name: "IB.Settings.baseFontSize.Name",
     scope: "world",
     config: false,
     type: Number,
@@ -120,7 +121,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "defaultNoteColor", {
-    name: "Default Note Color (Sticky)",
+    name: "IB.Settings.defaultNoteColor.Name",
     scope: "client",
     config: false,
     type: String,
@@ -128,7 +129,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "defaultInkColor", {
-    name: "Default Ink Color",
+    name: "IB.Settings.defaultInkColor.Name",
     scope: "client",
     config: false,
     type: String,
@@ -136,7 +137,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "pinColor", {
-    name: "Pin Visibility",
+    name: "IB.Settings.pinColor.Name",
     scope: "world",
     config: false,
     type: String,
@@ -149,8 +150,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "pinImagesFolder", {
-    name: "Pin Images Folder",
-    hint: "Path to a folder containing .webp or .png pin images. Change this to switch the entire pin set (e.g. from pins to nails).",
+    name: "IB.Settings.pinImagesFolder.Name",
+    hint: "IB.Settings.pinImagesFolder.Hint",
     scope: "world",
     config: false,
     type: String,
@@ -162,7 +163,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "stampTint", {
-    name: "Stamp Tint Color",
+    name: "IB.Settings.stampTint.Name",
     scope: "world",
     config: false,
     type: String,
@@ -171,8 +172,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "stampImagesFolder", {
-    name: "Stamp Images Folder",
-    hint: "Path to a folder containing .webp or .png stamp images. Change to use a custom stamp set.",
+    name: "IB.Settings.stampImagesFolder.Name",
+    hint: "IB.Settings.stampImagesFolder.Hint",
     scope: "world",
     config: false,
     type: String,
@@ -184,7 +185,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "connectionLineWidth", {
-    name: "Connection Line Width",
+    name: "IB.Settings.connectionLineWidth.Name",
     scope: "world",
     config: false,
     type: Number,
@@ -193,8 +194,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "connectionLineStyle", {
-    name: "Connection Line Style",
-    hint: "How connection lines between notes are rendered — sagging yarn or a glowing circuit-style routed line.",
+    name: "IB.Settings.connectionLineStyle.Name",
+    hint: "IB.Settings.connectionLineStyle.Hint",
     scope: "world",
     config: false,
     type: String,
@@ -206,8 +207,8 @@ export const registerSettings = function() {
   // Selection & Interaction
   // -------------------------------------------------------------------------
   game.settings.register(MODULE_ID, "showSelectionControls", {
-    name: "Show Selection Controls",
-    hint: "When enabled, selecting a note shows its bounding box and rotation handle. Has no effect on handout or pin notes.",
+    name: "IB.Settings.showSelectionControls.Name",
+    hint: "IB.Settings.showSelectionControls.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -216,8 +217,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "autoFitText", {
-    name: "Auto-fit Note Text",
-    hint: "Long texts on sticky, photo and index notes shrink their font to fit the note instead of being cut with \"...\". Make the note bigger (Note Size in its edit window) to keep the text large.",
+    name: "IB.Settings.autoFitText.Name",
+    hint: "IB.Settings.autoFitText.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -226,8 +227,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "growNotesToFit", {
-    name: "Grow Notes to Fit Text",
-    hint: "When you save a sticky, photo or index note whose text no longer fits at the font size you chose, the note grows (up to 4x) instead of the text shrinking.",
+    name: "IB.Settings.growNotesToFit.Name",
+    hint: "IB.Settings.growNotesToFit.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -235,8 +236,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "askYarnColor", {
-    name: "Pick Yarn Color After Connecting",
-    hint: "Show a small color palette next to a string you have just pulled. Right-click on any string to recolor or remove it.",
+    name: "IB.Settings.askYarnColor.Name",
+    hint: "IB.Settings.askYarnColor.Hint",
     scope: "client",
     config: true,
     type: Boolean,
@@ -244,7 +245,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "helpHintShown", {
-    name: "Help hint shown",
+    name: "IB.Settings.helpHintShown.Name",
     scope: "client",
     config: false,
     type: Boolean,
@@ -252,8 +253,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "allowScaling", {
-    name: "Allow Scaling",
-    hint: "When enabled (and Show Selection Controls is on), the scale handle is also visible, allowing notes to be resized by dragging.",
+    name: "IB.Settings.allowScaling.Name",
+    hint: "IB.Settings.allowScaling.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -265,8 +266,8 @@ export const registerSettings = function() {
   // Journal Clues
   // -------------------------------------------------------------------------
   game.settings.register(MODULE_ID, "cluePhotoDefault", {
-    name: "Drop Clues as Photos",
-    hint: "Dropping a Case Files entry into a journal page makes a photo instead of a text link. Hold Alt while dropping to get the other one.",
+    name: "IB.Settings.cluePhotoDefault.Name",
+    hint: "IB.Settings.cluePhotoDefault.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -277,8 +278,8 @@ export const registerSettings = function() {
   // Advanced
   // -------------------------------------------------------------------------
   game.settings.register(MODULE_ID, "characterNameKey", {
-    name: "Character Name Key",
-    hint: "Specify the key path to retrieve the name (e.g., 'prototypeToken.name' or 'system.alias' for Blades in the Dark). If empty, defaults to 'name'.",
+    name: "IB.Settings.characterNameKey.Name",
+    hint: "IB.Settings.characterNameKey.Hint",
     scope: "world",
     config: true,
     default: "prototypeToken.name",
@@ -346,8 +347,8 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "showSetupWarning", {
-    name: "Show Setup Warning",
-    hint: "Whether to show the setup warning for GMs about player permissions.",
+    name: "IB.Settings.showSetupWarning.Name",
+    hint: "IB.Settings.showSetupWarning.Hint",
     scope: "world",
     config: true,
     type: Boolean,
@@ -358,7 +359,7 @@ export const registerSettings = function() {
   // Hidden — managed via the Note Defaults dialog
   // -------------------------------------------------------------------------
   game.settings.register(MODULE_ID, "stickyNoteWidth", {
-    name: "Sticky Note Width",
+    name: "IB.Settings.stickyNoteWidth.Name",
     scope: "world",
     config: false,
     type: Number,
@@ -367,7 +368,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "photoNoteWidth", {
-    name: "Photo Note Width",
+    name: "IB.Settings.photoNoteWidth.Name",
     scope: "world",
     config: false,
     type: Number,
@@ -376,7 +377,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "indexNoteWidth", {
-    name: "Index Note Width",
+    name: "IB.Settings.indexNoteWidth.Name",
     scope: "world",
     config: false,
     type: Number,
@@ -385,7 +386,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "handoutNoteWidth", {
-    name: "Handout Note Width",
+    name: "IB.Settings.handoutNoteWidth.Name",
     scope: "world",
     config: false,
     type: Number,
@@ -394,7 +395,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "handoutNoteHeight", {
-    name: "Handout Note Height",
+    name: "IB.Settings.handoutNoteHeight.Name",
     scope: "world",
     config: false,
     type: Number,
@@ -403,7 +404,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "stickyNoteDefaultText", {
-    name: "Default Sticky Note Text",
+    name: "IB.Settings.stickyNoteDefaultText.Name",
     scope: "world",
     config: false,
     type: String,
@@ -411,7 +412,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "photoNoteDefaultText", {
-    name: "Default Photo Note Text",
+    name: "IB.Settings.photoNoteDefaultText.Name",
     scope: "world",
     config: false,
     type: String,
@@ -419,7 +420,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "indexNoteDefaultText", {
-    name: "Default Index Note Text",
+    name: "IB.Settings.indexNoteDefaultText.Name",
     scope: "world",
     config: false,
     type: String,
@@ -427,7 +428,7 @@ export const registerSettings = function() {
   });
 
   game.settings.register(MODULE_ID, "mediaNoteDefaultText", {
-    name: "Default Media Note Text",
+    name: "IB.Settings.mediaNoteDefaultText.Name",
     scope: "world",
     config: false,
     type: String,
@@ -447,9 +448,9 @@ export const registerSettings = function() {
       h.textContent = label;
       el.before(h);
     };
-    inject("autoScale",             "Scale & Layout");
-    inject("showSelectionControls", "Selection & Interaction");
-    inject("cluePhotoDefault",      "Journal Clues");
-    inject("characterNameKey",      "Advanced");
+    inject("autoScale",             t("IB.Settings.Section.Scale"));
+    inject("showSelectionControls", t("IB.Settings.Section.Selection"));
+    inject("cluePhotoDefault",      t("IB.Settings.Section.JournalClues"));
+    inject("characterNameKey",      t("IB.Settings.Section.Advanced"));
   });
 };

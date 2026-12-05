@@ -3,36 +3,36 @@
   {{!-- DOCUMENT NOTE fields --}}
   {{#if (eq noteType "document")}}
     <div class="form-group">
-      <label for="title">Title:</label>
-      <input type="text" name="title" value="{{title}}" placeholder="Document title..." />
+      <label for="title">{{localize "IB.Sheet.Title"}}</label>
+      <input type="text" name="title" value="{{title}}" placeholder="{{localize 'IB.Sheet.DocumentTitle'}}" />
     </div>
 
     <div class="form-group">
-      <label for="text">Body Text:</label>
-      <textarea name="text" rows="6" placeholder="Document content...">{{text}}</textarea>
+      <label for="text">{{localize "IB.Sheet.BodyText"}}</label>
+      <textarea name="text" rows="6" placeholder="{{localize 'IB.Sheet.DocumentContent'}}">{{text}}</textarea>
     </div>
 
     <hr class="ib-section-divider">
 
     <div class="form-group">
-      <label for="docBackground">Background:</label>
+      <label for="docBackground">{{localize "IB.Sheet.Background"}}</label>
       <select name="docBackground">
         {{#each docBackgrounds}}
-          <option value="{{@key}}" {{#if (eq ../docBackground @key)}}selected{{/if}}>{{this.label}}</option>
+          <option value="{{@key}}" {{#if (eq ../docBackground @key)}}selected{{/if}}>{{localize this.label}}</option>
         {{/each}}
       </select>
     </div>
 
     <div class="form-group color-settings">
       <div class="color-mosaic-group">
-        <label>Ink Color:</label>
+        <label>{{localize "IB.Sheet.InkColor"}}</label>
         <div class="color-mosaic ink-colors">
           {{#each inkColors}}
             <div class="color-option {{#if (eq ../textColor this)}}active{{/if}}"
                  data-color="{{this}}"
                  data-type="textColor"
                  style="background-color: {{this}};"
-                 title="{{@key}}"></div>
+                 title="{{localize (concat 'IB.Color.' @key)}}"></div>
           {{/each}}
           <input type="hidden" name="textColor" value="{{textColor}}" />
         </div>
@@ -41,7 +41,7 @@
 
     <div class="form-group font-settings">
       <div class="font-select-group">
-        <label for="font">Font:</label>
+        <label for="font">{{localize "IB.Sheet.Font"}}</label>
         <select name="font">
           <option value="Rock Salt"            {{#if (eq font "Rock Salt")}}selected{{/if}}>Rock Salt</option>
           <option value="Caveat"               {{#if (eq font "Caveat")}}selected{{/if}}>Caveat</option>
@@ -56,15 +56,15 @@
         </select>
       </div>
       <div class="font-size-group">
-        <label for="fontSize">Body Size:</label>
+        <label for="fontSize">{{localize "IB.Sheet.BodySize"}}</label>
         <input type="number" name="fontSize" value="{{fontSize}}" min="8" max="48" step="1" />
       </div>
       {{#if showPinSelector}}
       <div class="pin-select-inline-group">
-        <label>Pin:</label>
+        <label>{{localize "IB.Sheet.Pin"}}</label>
         <select name="pinColor">
-          <option value="none" {{#if (eq selectedPinColor "none")}}selected{{/if}}>None</option>
-          <option value="" {{#if (eq selectedPinColor "")}}selected{{/if}}>Auto</option>
+          <option value="none" {{#if (eq selectedPinColor "none")}}selected{{/if}}>{{localize "IB.Common.None"}}</option>
+          <option value="" {{#if (eq selectedPinColor "")}}selected{{/if}}>{{localize "IB.Common.Auto"}}</option>
           {{#each pinImageChoices}}
             <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
           {{/each}}
@@ -77,15 +77,15 @@
   {{!-- TEXT + APPEARANCE — sticky, photo, index only --}}
   {{#if showTextFields}}
     <div class="form-group">
-      <label for="text">{{#if isTimeline}}Timeline (one date or event per line):{{else}}Note Text:{{/if}}</label>
-      <textarea name="text" rows="8" placeholder="{{#if isTimeline}}12 March, 9 pm&#10;13 March: body found&#10;...{{else}}Enter note text...{{/if}}">{{text}}</textarea>
+      <label for="text">{{#if isTimeline}}{{localize "IB.Sheet.TimelineOneDateOrEventPer"}}{{else}}{{localize "IB.Sheet.NoteText"}}{{/if}}</label>
+      <textarea name="text" rows="8" placeholder="{{#if isTimeline}}{{localize 'IB.Sheet.TimelinePlaceholder'}}{{else}}{{localize 'IB.Sheet.EnterNoteText'}}{{/if}}">{{text}}</textarea>
     </div>
     {{#if showTextPosition}}
     <div class="form-group ib-note-size">
-      <label for="textPosition">Text:</label>
+      <label for="textPosition">{{localize "IB.Sheet.Text"}}</label>
       <select name="textPosition">
-        <option value="center" {{#if (eq textPosition "center")}}selected{{/if}}>Centred</option>
-        <option value="top" {{#if (eq textPosition "top")}}selected{{/if}}>At the top (zone title)</option>
+        <option value="center" {{#if (eq textPosition "center")}}selected{{/if}}>{{localize "IB.Sheet.Centred"}}</option>
+        <option value="top" {{#if (eq textPosition "top")}}selected{{/if}}>{{localize "IB.Sheet.AtTheTopZoneTitle"}}</option>
       </select>
     </div>
     {{/if}}
@@ -96,14 +96,14 @@
     <div class="form-group color-settings">
       {{#if (eq noteType "sticky")}}
       <div class="color-mosaic-group">
-        <label>Note Color:</label>
+        <label>{{localize "IB.Sheet.NoteColor"}}</label>
         <div class="color-mosaic sticky-tints">
           {{#each stickyTints}}
             <div class="color-option {{#if (eq ../tint this)}}active{{/if}}"
                  data-color="{{this}}"
                  data-type="tint"
                  style="background-color: {{this}};"
-                 title="{{@key}}"></div>
+                 title="{{localize (concat 'IB.Color.' @key)}}"></div>
           {{/each}}
           <input type="hidden" name="tint" value="{{tint}}" />
         </div>
@@ -111,14 +111,14 @@
       {{/if}}
 
       <div class="color-mosaic-group">
-        <label>Ink Color:</label>
+        <label>{{localize "IB.Sheet.InkColor"}}</label>
         <div class="color-mosaic ink-colors">
           {{#each inkColors}}
             <div class="color-option {{#if (eq ../textColor this)}}active{{/if}}"
                  data-color="{{this}}"
                  data-type="textColor"
                  style="background-color: {{this}};"
-                 title="{{@key}}"></div>
+                 title="{{localize (concat 'IB.Color.' @key)}}"></div>
           {{/each}}
           <input type="hidden" name="textColor" value="{{textColor}}" />
         </div>
@@ -128,7 +128,7 @@
     {{!-- Font · Font Size · Pin — same row --}}
     <div class="form-group font-settings">
       <div class="font-select-group">
-        <label for="font">Font:</label>
+        <label for="font">{{localize "IB.Sheet.Font"}}</label>
         <select name="font">
           <option value="Rock Salt"            {{#if (eq font "Rock Salt")}}selected{{/if}}>Rock Salt</option>
           <option value="Caveat"               {{#if (eq font "Caveat")}}selected{{/if}}>Caveat</option>
@@ -143,15 +143,15 @@
         </select>
       </div>
       <div class="font-size-group">
-        <label for="fontSize">Size:</label>
+        <label for="fontSize">{{localize "IB.Sheet.Size"}}</label>
         <input type="number" name="fontSize" value="{{fontSize}}" min="8" max="48" step="1" />
       </div>
       {{#if showPinSelector}}
       <div class="pin-select-inline-group">
-        <label>Pin:</label>
+        <label>{{localize "IB.Sheet.Pin"}}</label>
         <select name="pinColor">
-          <option value="none" {{#if (eq selectedPinColor "none")}}selected{{/if}}>None</option>
-          <option value="" {{#if (eq selectedPinColor "")}}selected{{/if}}>Auto</option>
+          <option value="none" {{#if (eq selectedPinColor "none")}}selected{{/if}}>{{localize "IB.Common.None"}}</option>
+          <option value="" {{#if (eq selectedPinColor "")}}selected{{/if}}>{{localize "IB.Common.Auto"}}</option>
           {{#each pinImageChoices}}
             <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
           {{/each}}
@@ -166,27 +166,27 @@
     <hr class="ib-section-divider">
     {{#if showTextFields}}
     <div class="form-group ib-note-size">
-      <label for="noteSize">Note Size:</label>
+      <label for="noteSize">{{localize "IB.Sheet.NoteSize"}}</label>
       <input type="range" name="noteSize" min="50" max="400" step="10" value="{{noteSize}}" />
       <span class="ib-note-size-value">{{noteSize}}%</span>
     </div>
     {{/if}}
     <div class="form-group ib-note-size">
-      <label for="noteRotation">Rotation:</label>
+      <label for="noteRotation">{{localize "IB.Sheet.Rotation"}}</label>
       <input type="range" name="noteRotation" min="-180" max="180" step="1" value="{{noteRotation}}" />
       <span class="ib-note-rotation-value">{{noteRotation}}°</span>
-      <button type="button" class="ib-random-tilt" data-ib-tip="Random tilt"><i class="fas fa-dice"></i></button>
-      <button type="button" class="ib-reset-tilt" data-ib-tip="Straighten"><i class="fas fa-undo"></i></button>
+      <button type="button" class="ib-random-tilt" data-ib-tip="{{localize 'IB.Sheet.RandomTilt'}}"><i class="fas fa-dice"></i></button>
+      <button type="button" class="ib-reset-tilt" data-ib-tip="{{localize 'IB.Sheet.Straighten'}}"><i class="fas fa-undo"></i></button>
     </div>
-    <p class="ib-note-size-tip">Tip: Alt + mouse wheel over a note resizes it, Alt + Shift + wheel turns it.</p>
+    <p class="ib-note-size-tip">{{localize "IB.Sheet.TipAltMouseWheelOverA"}}</p>
   {{/if}}
 
   {{!-- Pin selector for types without a font row (pin-only and handout only — media uses its own tab) --}}
   {{#if (and showPinSelector (or (eq noteType "pin") (eq noteType "handout")))}}
   <div class="form-group pin-select-group">
-    <label>Pin:</label>
+    <label>{{localize "IB.Sheet.Pin"}}</label>
     <select name="pinColor">
-      <option value="" {{#unless selectedPinColor}}selected{{/unless}}>Auto</option>
+      <option value="" {{#unless selectedPinColor}}selected{{/unless}}>{{localize "IB.Common.Auto"}}</option>
       {{#each pinImageChoices}}
         <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
       {{/each}}
@@ -200,10 +200,10 @@
     {{!-- Tab buttons --}}
     <div class="ib-tabs">
       <button type="button" class="ib-tab-btn active" data-tab="note">
-        <i class="fas fa-file-alt"></i> Note
+        <i class="fas fa-file-alt"></i> {{localize "IB.Sheet.Note"}}
       </button>
       <button type="button" class="ib-tab-btn" data-tab="effects">
-        <i class="fas fa-wand-magic-sparkles"></i> Effects
+        <i class="fas fa-wand-magic-sparkles"></i> {{localize "IB.Sheet.Effects"}}
       </button>
     </div>
 
@@ -214,15 +214,15 @@
             file path, and users without FILES_BROWSE can't set a new one --}}
       {{#if canViewSensitive}}
       <div class="form-group ib-media-type-toggle">
-        <label>Media Type:</label>
+        <label>{{localize "IB.Sheet.MediaType"}}</label>
         <div class="ib-media-radios">
           <label class="ib-radio-label">
             <input type="radio" name="mediaMode" value="audio" {{#if (eq mediaMode "audio")}}checked{{/if}} />
-            <i class="fas fa-cassette-tape"></i> Audio
+            <i class="fas fa-cassette-tape"></i> {{localize "IB.Sheet.Audio"}}
           </label>
           <label class="ib-radio-label">
             <input type="radio" name="mediaMode" value="video" {{#if (eq mediaMode "video")}}checked{{/if}} />
-            <i class="fas fa-film"></i> Video
+            <i class="fas fa-film"></i> {{localize "IB.Sheet.Video"}}
           </label>
         </div>
       </div>
@@ -232,13 +232,13 @@
       <div class="ib-audio-fields" {{#if (eq mediaMode "video")}}style="display:none"{{/if}}>
         {{#if canViewSensitive}}
         <div class="form-group">
-          <label for="audioPath">Audio File:</label>
+          <label for="audioPath">{{localize "IB.Sheet.AudioFile"}}</label>
           <div class="file-picker">
-            <input type="text" name="audioPath" value="{{audioPath}}" placeholder="Select audio file..." readonly />
-            <button type="button" class="audio-picker-button" title="Browse Audio">
+            <input type="text" name="audioPath" value="{{audioPath}}" placeholder="{{localize 'IB.Sheet.SelectAudioFile'}}" readonly />
+            <button type="button" class="audio-picker-button" title="{{localize 'IB.Sheet.BrowseAudio'}}">
               <i class="fas fa-music"></i>
             </button>
-            <button type="button" class="preview-audio-btn" title="Preview Audio" {{#unless audioPath}}disabled{{/unless}}>
+            <button type="button" class="preview-audio-btn" title="{{localize 'IB.Sheet.PreviewAudio'}}" {{#unless audioPath}}disabled{{/unless}}>
               <i class="fas fa-play"></i>
             </button>
           </div>
@@ -250,21 +250,21 @@
       <div class="ib-video-fields" {{#if (eq mediaMode "audio")}}style="display:none"{{/if}}>
         {{#if canViewSensitive}}
         <div class="form-group">
-          <label for="videoPath">Video File:</label>
+          <label for="videoPath">{{localize "IB.Sheet.VideoFile"}}</label>
           <div class="file-picker">
-            <input type="text" name="videoPath" value="{{videoPath}}" placeholder="Select video file (.mp4, .webm, .webp)..." readonly />
-            <button type="button" class="video-picker-button" title="Browse Video">
+            <input type="text" name="videoPath" value="{{videoPath}}" placeholder="{{localize 'IB.Sheet.SelectVideoFileMp4WebmWebp'}}" readonly />
+            <button type="button" class="video-picker-button" title="{{localize 'IB.Sheet.BrowseVideo'}}">
               <i class="fas fa-video"></i>
             </button>
           </div>
         </div>
         {{/if}}
         <div class="form-group">
-          <label for="videoFormat">Player Format:</label>
+          <label for="videoFormat">{{localize "IB.Sheet.PlayerFormat"}}</label>
           <select name="videoFormat">
             {{#each videoFormats}}
               <option value="{{@key}}" {{#if (eq ../videoFormat @key)}}selected{{/if}}>
-                {{this.label}}
+                {{localize this.label}}
               </option>
             {{/each}}
           </select>
@@ -273,21 +273,21 @@
 
       {{!-- Label text — rendered directly on the cassette or VHS sprite on canvas --}}
       <div class="form-group">
-        <label>Label Text:</label>
+        <label>{{localize "IB.Sheet.LabelText"}}</label>
         <textarea name="text" rows="3"
-          placeholder="{{#if (eq mediaMode "video")}}Write on the VHS label...{{else}}Write on the cassette label...{{/if}}"
-          data-placeholder-audio="Write on the cassette label..."
-          data-placeholder-video="Write on the VHS label...">{{text}}</textarea>
+          placeholder="{{#if (eq mediaMode "video")}}{{localize 'IB.Sheet.VhsLabel'}}{{else}}{{localize 'IB.Sheet.CassetteLabel'}}{{/if}}"
+          data-placeholder-audio="{{localize 'IB.Sheet.CassetteLabel'}}"
+          data-placeholder-video="{{localize 'IB.Sheet.VhsLabel'}}">{{text}}</textarea>
       </div>
 
       <div class="form-group color-settings">
         <div class="color-mosaic-group">
-          <label>Ink Color:</label>
+          <label>{{localize "IB.Sheet.InkColor"}}</label>
           <div class="color-mosaic ink-colors">
             {{#each inkColors}}
               <div class="color-option {{#if (eq ../textColor this)}}active{{/if}}"
                    data-color="{{this}}" data-type="textColor"
-                   style="background-color: {{this}};" title="{{@key}}"></div>
+                   style="background-color: {{this}};" title="{{localize (concat 'IB.Color.' @key)}}"></div>
             {{/each}}
             <input type="hidden" name="textColor" value="{{textColor}}" />
           </div>
@@ -296,7 +296,7 @@
 
       <div class="form-group font-settings">
         <div class="font-select-group">
-          <label>Font:</label>
+          <label>{{localize "IB.Sheet.Font"}}</label>
           <select name="font">
             <option value="Rock Salt"            {{#if (eq font "Rock Salt")}}selected{{/if}}>Rock Salt</option>
             <option value="Caveat"               {{#if (eq font "Caveat")}}selected{{/if}}>Caveat</option>
@@ -311,7 +311,7 @@
           </select>
         </div>
         <div class="font-size-group">
-          <label>Size:</label>
+          <label>{{localize "IB.Sheet.Size"}}</label>
           <input type="number" name="fontSize" value="{{fontSize}}" min="6" max="36" step="1" />
         </div>
       </div>
@@ -319,10 +319,10 @@
       {{!-- Pin selector --}}
       {{#if showPinSelector}}
       <div class="form-group pin-select-group">
-        <label>Pin:</label>
+        <label>{{localize "IB.Sheet.Pin"}}</label>
         <select name="pinColor">
-          <option value="none" {{#if (eq selectedPinColor "none")}}selected{{/if}}>None</option>
-          <option value="" {{#if (eq selectedPinColor "")}}selected{{/if}}>Auto</option>
+          <option value="none" {{#if (eq selectedPinColor "none")}}selected{{/if}}>{{localize "IB.Common.None"}}</option>
+          <option value="" {{#if (eq selectedPinColor "")}}selected{{/if}}>{{localize "IB.Common.Auto"}}</option>
           {{#each pinImageChoices}}
             <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
           {{/each}}
@@ -336,30 +336,30 @@
     <div class="ib-tab-panel" data-panel="effects">
       <div class="ib-effects-section">
 
-        <h4>On Open</h4>
+        <h4>{{localize "IB.Sheet.OnOpen"}}</h4>
         <div class="ib-effect-inline-row">
           <label class="ib-effect-label">
             <input type="checkbox" name="videoEffects.rollingShutter"
               {{#if videoEffects.rollingShutter}}checked{{/if}} />
-            Rolling Shutter
+            {{localize "IB.Sheet.RollingShutter"}}
           </label>
           <label class="ib-effect-label">
             <input type="checkbox" name="videoEffects.mechanicalSound"
               {{#if videoEffects.mechanicalSound}}checked{{/if}} />
-            Mechanical Sound
+            {{localize "IB.Sheet.MechanicalSound"}}
           </label>
         </div>
 
-        <h4>Playback</h4>
+        <h4>{{localize "IB.Sheet.Playback"}}</h4>
         <div class="ib-effect-inline-row">
           <div class="ib-effect-inline-col">
             <label class="ib-effect-label">
               <input type="checkbox" name="videoEffects.filmGrain"
                 {{#if videoEffects.filmGrain}}checked{{/if}} />
-              Film Grain
+              {{localize "IB.Sheet.FilmGrain"}}
             </label>
             <div class="ib-intensity-row">
-              <span>Intensity</span>
+              <span>{{localize "IB.Sheet.Intensity"}}</span>
               <input type="range" name="videoEffects.filmGrainIntensity"
                 min="0.02" max="0.45" step="0.01"
                 value="{{videoEffects.filmGrainIntensity}}" />
@@ -370,10 +370,10 @@
             <label class="ib-effect-label">
               <input type="checkbox" name="videoEffects.trackingGlitch"
                 {{#if videoEffects.trackingGlitch}}checked{{/if}} />
-              Tracking Glitch
+              {{localize "IB.Sheet.TrackingGlitch"}}
             </label>
             <div class="ib-interval-row">
-              Every
+              {{localize "IB.Sheet.Every"}}
               <input type="number" name="videoEffects.glitchIntervalMin"
                 min="1" max="120" step="1"
                 value="{{videoEffects.glitchIntervalMin}}" />
@@ -386,26 +386,26 @@
           </div>
         </div>
 
-        <h4>Timestamp</h4>
+        <h4>{{localize "IB.Sheet.Timestamp"}}</h4>
         <label class="ib-effect-label">
           <input type="checkbox" name="videoEffects.timestampEnabled"
             {{#if videoEffects.timestampEnabled}}checked{{/if}} />
-          CCTV Timestamp
+          {{localize "IB.Sheet.CCTVTimestamp"}}
         </label>
         <div class="ib-timestamp-fields">
           <div class="form-group">
-            <label>Recording Start:</label>
+            <label>{{localize "IB.Sheet.RecordingStart"}}</label>
             <input type="datetime-local" name="videoEffects.recordingStartISO"
               value="{{videoEffects.recordingStartISO}}" step="1" />
           </div>
           <div class="form-group">
-            <label>Centiseconds (0–99):</label>
+            <label>{{localize "IB.Sheet.Centiseconds099"}}</label>
             <input type="number" name="videoEffects.recordingStartCenti"
               min="0" max="99" step="1"
               value="{{videoEffects.recordingStartCenti}}" />
           </div>
           <div class="form-group">
-            <label>Date Format:</label>
+            <label>{{localize "IB.Sheet.DateFormat"}}</label>
             <div class="ib-date-format-row">
               <label class="ib-radio-label">
                 <input type="radio" name="videoEffects.timestampDateFormat" value="us"
@@ -435,32 +435,32 @@
           </div>
           <div class="ib-ts-double-row">
             <div class="ib-ts-slider-row">
-              <span>Size</span>
+              <span>{{localize "IB.Sheet.Size2"}}</span>
               <input type="range" name="videoEffects.timestampFontSize"
                 min="8" max="60" step="1" value="{{videoEffects.timestampFontSize}}" />
               <span class="ib-ts-slider-val ib-ts-size-val"></span>
             </div>
             <div class="ib-ts-color-row">
-              <span>Color</span>
+              <span>{{localize "IB.Sheet.Color"}}</span>
               <input type="color" name="videoEffects.timestampColor"
                 value="{{videoEffects.timestampColor}}" />
             </div>
           </div>
         </div>
 
-        <h4>Audio</h4>
+        <h4>{{localize "IB.Sheet.Audio"}}</h4>
         <label class="ib-effect-label">
           <input type="checkbox" name="audioEffectEnabled"
             {{#if audioEffectEnabled}}checked{{/if}} />
-          Tape Effect <span style="color:#aaa;font-size:10px">(audio mode only)</span>
+          {{localize "IB.Sheet.TapeEffect"}} <span style="color:#aaa;font-size:10px">{{localize "IB.Sheet.AudioModeOnly"}}</span>
         </label>
 
         <div class="ib-reset-row">
           <button type="button" class="ib-preview-video-btn">
-            <i class="fas fa-play"></i> Preview Video
+            <i class="fas fa-play"></i> {{localize "IB.Sheet.PreviewVideo"}}
           </button>
           <button type="button" class="ib-reset-effects-btn">
-            <i class="fas fa-rotate-left"></i> Reset to Format Defaults
+            <i class="fas fa-rotate-left"></i> {{localize "IB.Sheet.ResetToFormatDefaults"}}
           </button>
         </div>
 
@@ -472,11 +472,11 @@
   {{!-- Image Path — photo and handout only, sensitive --}}
   {{#if (and canViewSensitive (or (eq noteType "photo") (eq noteType "handout")))}}
     <div class="form-group" style="display: block;">
-      <label for="image">Image Path:</label>
+      <label for="image">{{localize "IB.Sheet.ImagePath"}}</label>
       <div class="file-picker">
-        <input type="text" name="image" value="{{image}}" placeholder="Enter image path" readonly />
+        <input type="text" name="image" value="{{image}}" placeholder="{{localize 'IB.Sheet.EnterImagePath'}}" readonly />
         <button type="button" class="file-picker-button">
-          <i class="fas fa-folder-open"></i> Browse
+          <i class="fas fa-folder-open"></i> {{localize "IB.Sheet.Browse"}}
         </button>
       </div>
     </div>
@@ -487,7 +487,7 @@
   {{!-- Linked Object — above connections, below second divider --}}
   {{#if canViewSensitive}}
   <div class="form-group ib-drop-zone">
-    <label for="linkedObject">Linked Object:</label>
+    <label for="linkedObject">{{localize "IB.Sheet.LinkedObject"}}</label>
     <div class="linked-object-row">
       <div class="linked-object-display">
         {{#if linkedObject}}
@@ -495,12 +495,12 @@
             {{{enrichedLinkedObject}}}
           </div>
         {{else}}
-          <span class="no-link">No object linked. Drag and drop here to link.</span>
+          <span class="no-link">{{localize "IB.Sheet.NoObjectLinkedDragAndDrop"}}</span>
         {{/if}}
         <input type="hidden" name="linkedObject" value="{{linkedObject}}" />
       </div>
       {{#if linkedObject}}
-        <button type="button" class="remove-link-btn" title="Remove link">
+        <button type="button" class="remove-link-btn" title="{{localize 'IB.Sheet.RemoveLink'}}">
           <i class="fas fa-trash"></i>
         </button>
       {{/if}}
@@ -511,14 +511,14 @@
   {{!-- Connections Section --}}
   {{#if connections.length}}
     <div class="form-group connections-section">
-      <label class="connections-header">Connections from this note:</label>
+      <label class="connections-header">{{localize "IB.Sheet.ConnectionsFromThisNote"}}</label>
       <div class="connections-list">
         {{#each connections}}
           <div class="connection-item" data-index="{{@index}}">
             <span class="connection-target">{{this.displayNumber}}: {{this.targetLabel}}</span>
             <div class="connection-controls">
-              <input type="color" name="connection-color-{{@index}}" value="{{this.color}}" title="Change yarn color" />
-              <button type="button" class="remove-connection-btn" data-index="{{@index}}" title="Remove connection">
+              <input type="color" name="connection-color-{{@index}}" value="{{this.color}}" title="{{localize 'IB.Sheet.ChangeYarnColor'}}" />
+              <button type="button" class="remove-connection-btn" data-index="{{@index}}" title="{{localize 'IB.Sheet.RemoveConnection'}}">
                 <i class="fas fa-unlink"></i>
               </button>
             </div>
@@ -530,10 +530,10 @@
 
   <div class="form-group button-group">
     <button type="submit" class="save-button">
-      <i class="fas fa-save"></i> Save
+      <i class="fas fa-save"></i> {{localize "IB.Common.Save"}}
     </button>
     <button type="button" class="cancel-button">
-      <i class="fas fa-times"></i> Cancel
+      <i class="fas fa-times"></i> {{localize "IB.Common.Cancel"}}
     </button>
   </div>
 </form>

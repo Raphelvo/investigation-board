@@ -1,5 +1,6 @@
 import { MODULE_ID, SOCKET_NAME, VIDEO_FORMATS } from '../config.js';
 import { socket, activeVideoBroadcasts } from '../utils/socket-handler.js';
+import { t } from "../utils/i18n.js";
 
 const ApplicationV2 = foundry.applications.api.ApplicationV2;
 const HandlebarsApplicationMixin =
@@ -34,7 +35,7 @@ export class VideoPlayer extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: 'div',
     classes: ['ib-video-player'],
     window: {
-      title: 'Video',
+      title: "IB.Window.Video",
       resizable: true,
       minimizable: true,
       icon: 'fas fa-film',
@@ -203,7 +204,7 @@ export class VideoPlayer extends HandlebarsApplicationMixin(ApplicationV2) {
     btn.classList.toggle('active', active);
     if (icon)
       icon.className = `fas ${active ? 'fa-stop' : 'fa-broadcast-tower'}`;
-    if (span) span.textContent = active ? 'Stop Broadcast' : 'Open for All';
+    if (span) span.textContent = active ? t("IB.Menu.StopBroadcast") : t("IB.Video.OpenForAll");
   }
 
   _emitVideoEvent(action, currentTime) {
