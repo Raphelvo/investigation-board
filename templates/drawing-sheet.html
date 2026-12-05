@@ -77,9 +77,18 @@
   {{!-- TEXT + APPEARANCE — sticky, photo, index only --}}
   {{#if showTextFields}}
     <div class="form-group">
-      <label for="text">Note Text:</label>
-      <textarea name="text" rows="8" placeholder="Enter note text...">{{text}}</textarea>
+      <label for="text">{{#if isTimeline}}Timeline (one date or event per line):{{else}}Note Text:{{/if}}</label>
+      <textarea name="text" rows="8" placeholder="{{#if isTimeline}}12 March, 9 pm&#10;13 March: body found&#10;...{{else}}Enter note text...{{/if}}">{{text}}</textarea>
     </div>
+    {{#if showTextPosition}}
+    <div class="form-group ib-note-size">
+      <label for="textPosition">Text:</label>
+      <select name="textPosition">
+        <option value="center" {{#if (eq textPosition "center")}}selected{{/if}}>Centred</option>
+        <option value="top" {{#if (eq textPosition "top")}}selected{{/if}}>At the top (zone title)</option>
+      </select>
+    </div>
+    {{/if}}
 
     <hr class="ib-section-divider">
 

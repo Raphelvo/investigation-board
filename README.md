@@ -6,6 +6,11 @@
 > - **Grow notes to fit**: change the text or font size and the note grows instead of the text shrinking.
 > - **Alt + mouse wheel** over a note resizes it; **Alt + Shift + wheel** turns it.
 > - **Yarn color palette** right after pulling a string, and on **right-click on a string** (recolor or remove).
+> - **Tape on strings** with text and/or an arrow, and **two-colour hypothesis strings** (from the string palette).
+> - **Focus mode** (note menu or F): the note and its neighbours stay visible, the rest fades; **Ctrl + wheel** adds or removes a rank.
+> - **Zones**: more sticky colours, Send to Back / Bring to Front, text at the top for a zone title.
+> - **Timeline** note: one tick per line of text.
+> - **Stamps on every note** (except pins).
 >
 > Automated tests run on every push (`npm test`, Foundry mocked, see `test/`).
 >

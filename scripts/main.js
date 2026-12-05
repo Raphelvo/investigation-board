@@ -25,6 +25,7 @@ import { registerTips } from "./utils/tips.js";
 import { BatchEditDialog } from "./apps/batch-edit-dialog.js";
 import { registerApi } from "./api.js";
 import { registerWheelResize } from "./utils/note-size.js";
+import { registerFocus, toggleFocusOnHovered, isFocusActive, clearFocus } from "./canvas/focus.js";
 import { getActorDisplayName, getDefaultInk } from "./utils/helpers.js";
 import { 
   createNote,
@@ -205,6 +206,14 @@ Hooks.on("getSceneControlButtons", (controls) => {
       title: "Create Handout Note",
       icon: "fas fa-file-image",
       onChange: () => createNote("handout"),
+      button: true
+    };
+
+    controls.drawings.tools.createTimelineNote = {
+      name: "createTimelineNote",
+      title: "Create Timeline",
+      icon: "fas fa-timeline",
+      onChange: () => createNote("timeline"),
       button: true
     };
 
@@ -389,6 +398,24 @@ Hooks.once("init", () => {
   // Configurable keybinding to cancel an in-progress yarn connection.
   // Returns false when not in connection mode so Foundry's default Escape behaviour
   // (close dialogs, deselect tokens, etc.) still fires normally.
+  // Focus mode: F on the note under the cursor (again to leave); Escape leaves too
+  game.keybindings.register(MODULE_ID, "toggleFocus", {
+    name: "Focus Note",
+    hint: "Focus the note under the cursor: its strings and neighbours stay visible, the rest fades. Press again to leave.",
+    editable: [{ key: "KeyF" }],
+    onDown: () => InvestigationBoardState.isActive && toggleFocusOnHovered(),
+  });
+  game.keybindings.register(MODULE_ID, "exitFocus", {
+    name: "Exit Focus",
+    hint: "Leave focus mode.",
+    editable: [{ key: "Escape" }],
+    onDown: () => {
+      if (!isFocusActive() || isInConnectionMode() || isInAnchorOrRewireDrag()) return false;
+      clearFocus();
+      return true;
+    },
+  });
+
   game.keybindings.register(MODULE_ID, "cancelConnection", {
     name: "Cancel Connection",
     hint: "Cancel the in-progress yarn connection.",
@@ -411,6 +438,7 @@ Hooks.once("init", () => {
 // Hook to initialize socket for collaborative editing
 Hooks.once("ready", async () => {
   registerWheelResize();
+  registerFocus();
   // Force-load module fonts so PIXI.Text can use them before the canvas renders.
   // CSS @font-face fonts load asynchronously — without this, PIXI falls back to
   // a system font if it tries to render text before the font download completes.

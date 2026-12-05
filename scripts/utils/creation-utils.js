@@ -97,6 +97,7 @@ export function getNoteDimensions(noteType) {
     case "media":    return { width: 400,      height: Math.round(400 * 0.74) };
     case "pin":      return { width: 40,       height: 40 };
     case "document": return { width: 595,      height: 842 };
+    case "timeline": return { width: 900,      height: 220 };
     default:         return { width: stickyW,  height: stickyW }; // sticky
   }
 }
@@ -296,13 +297,15 @@ export async function createNote(noteType, { x = null, y = null } = {}) {
   // Get default text from settings (fallback if missing)
   const defaultText = (noteType === "handout" || noteType === "pin" || noteType === "document")
                     ? ""
-                    : (game.settings.get(MODULE_ID, `${noteType}NoteDefaultText`) || "Notes");
+                    : noteType === "timeline"
+                      ? "Day 1\nDay 2\nDay 3"   // one tick per line
+                      : (game.settings.get(MODULE_ID, `${noteType}NoteDefaultText`) || "Notes");
 
   const extraFlags = {};
 
   // Apply default colors from settings
   if (noteType !== "handout" && noteType !== "pin") {
-    if (noteType !== "document") {
+    if (noteType !== "document" && noteType !== "timeline") {
       extraFlags.tint = game.settings.get(MODULE_ID, "defaultNoteColor") || "#ffffff";
     }
     extraFlags.textColor = getDefaultInk();

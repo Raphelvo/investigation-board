@@ -10,6 +10,7 @@
   "private": true,
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^3.0.3",
+    "handlebars": "^4.7.10",
     "jsdom": "^31.0.1"
   },
   "type": "module"

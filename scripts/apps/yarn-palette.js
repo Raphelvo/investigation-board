@@ -2,7 +2,8 @@ import { MODULE_ID } from "../config.js";
 import { collaborativeUpdate } from "../utils/socket-handler.js";
 
 /**
- * Small floating palette to recolor (or remove) one connection string.
+ * Small floating palette for one connection string: colour, tape (text + arrow),
+ * hypothesis (two-colour string) and remove.
  * Shown right after a string is pulled, and on right-click on an existing string.
  */
 
@@ -28,13 +29,19 @@ function liveConnections(sourceId) {
   return { doc, connections: (doc?.flags?.[MODULE_ID]?.connections || []).slice() };
 }
 
-async function setColor(sourceId, targetId, color) {
+/** Change fields of one connection, re-reading the live array first. */
+export async function updateConnection(sourceId, targetId, patch) {
   const { connections } = liveConnections(sourceId);
   const i = connections.findIndex((c) => c.targetId === targetId);
   if (i < 0) return;
-  connections[i] = { ...connections[i], color };
+  connections[i] = { ...connections[i], ...patch };
   await collaborativeUpdate(sourceId, { [`flags.${MODULE_ID}.connections`]: connections });
 }
+
+const setColor = (sourceId, targetId, color) => updateConnection(sourceId, targetId, { color });
+
+export const ARROWS = ["none", "forward", "back", "both"];
+const ARROW_LABEL = { none: "—", forward: "→", back: "←", both: "↔" };
 
 async function removeString(sourceId, targetId) {
   const { connections } = liveConnections(sourceId);
@@ -92,6 +99,75 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
   custom.addEventListener("click", () => { keepOpen = true; disarm(); });
   el.appendChild(custom);
 
+  // Second row: tape text, arrow, hypothesis
+  const row = document.createElement("div");
+  row.className = "ib-yarn-row";
+
+  const label = document.createElement("input");
+  label.type = "text";
+  label.className = "ib-yarn-label";
+  label.placeholder = "Text on tape…";
+  label.maxLength = 60;
+  label.value = conn.label ?? "";
+  const saveLabel = async () => {
+    const value = label.value.trim();
+    if (value === (conn.label ?? "")) return;
+    conn.label = value;
+    await updateConnection(sourceId, targetId, { label: value });
+  };
+  label.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); saveLabel().then(closeYarnPalette); }
+    e.stopPropagation();   // typing must not trigger board shortcuts
+  });
+  label.addEventListener("change", saveLabel);
+  label.addEventListener("focus", () => { keepOpen = true; disarm(); });
+  row.appendChild(label);
+
+  const arrow = document.createElement("button");
+  arrow.type = "button";
+  arrow.className = "ib-yarn-arrow";
+  arrow.dataset.ibTip = "Arrow on tape";
+  const showArrow = () => {
+    arrow.textContent = ARROW_LABEL[conn.arrow ?? "none"];
+    arrow.classList.toggle("active", (conn.arrow ?? "none") !== "none");
+  };
+  showArrow();
+  arrow.addEventListener("click", async () => {
+    const next = ARROWS[(ARROWS.indexOf(conn.arrow ?? "none") + 1) % ARROWS.length];
+    conn.arrow = next;
+    showArrow();
+    await updateConnection(sourceId, targetId, { arrow: next });
+  });
+  row.appendChild(arrow);
+
+  const hypo = document.createElement("button");
+  hypo.type = "button";
+  hypo.className = "ib-yarn-hypothesis";
+  hypo.dataset.ibTip = "Hypothesis (two colours)";
+  hypo.innerHTML = '<i class="fas fa-question"></i>';
+  const color2 = document.createElement("input");
+  color2.type = "color";
+  color2.className = "ib-yarn-color2";
+  color2.dataset.ibTip = "Second colour";
+  color2.value = /^#[0-9a-f]{6}$/i.test(conn.color2 || "") ? conn.color2 : "#f5f5f5";
+  const showHypo = () => {
+    hypo.classList.toggle("active", !!conn.hypothesis);
+    color2.hidden = !conn.hypothesis;
+  };
+  showHypo();
+  hypo.addEventListener("click", async () => {
+    conn.hypothesis = !conn.hypothesis;
+    showHypo();
+    await updateConnection(sourceId, targetId, { hypothesis: conn.hypothesis, color2: color2.value });
+  });
+  color2.addEventListener("click", () => { keepOpen = true; disarm(); });
+  color2.addEventListener("change", async () => {
+    conn.color2 = color2.value;
+    await updateConnection(sourceId, targetId, { color2: color2.value });
+  });
+  row.appendChild(hypo);
+  row.appendChild(color2);
+
   if (allowRemove) {
     const del = document.createElement("button");
     del.type = "button";
@@ -102,8 +178,9 @@ export function showYarnPalette({ sourceId, targetId, clientX, clientY, allowRem
       closeYarnPalette();
       await removeString(sourceId, targetId);
     });
-    el.appendChild(del);
+    row.appendChild(del);
   }
+  el.appendChild(row);
 
   document.body.appendChild(el);
 

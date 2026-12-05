@@ -28,6 +28,7 @@ export const NOTE_TYPE_LABELS = {
   media: 'Media Note',
   pin: 'Pin',
   document: 'Document Note',
+  timeline: 'Timeline',
 };
 
 /**
@@ -68,6 +69,14 @@ export const STICKY_TINTS = {
   green: '#99ff99',
   yellow: '#ffff99',
   orange: '#ffcc99',
+  pink: '#ffb3d9',
+  purple: '#d9b3ff',
+  teal: '#99e6e6',
+  lime: '#ccff66',
+  red: '#ff8080',
+  navy: '#8fb3e0',
+  kraft: '#d9b38c',
+  grey: '#d0d0d0',
 };
 
 export const INK_COLORS = {

@@ -24,6 +24,8 @@ for (const key of ["window", "document", "HTMLElement", "Element", "Node", "Even
     if (value !== undefined) globalThis[key] = typeof value === "function" && key !== "window" && !/^[A-Z]/.test(key) ? value.bind(dom.window) : value;
   }
 }
+// Node has its own FormData/Event classes that can't read jsdom forms: use jsdom's
+for (const key of ["FormData", "Event", "CustomEvent"]) globalThis[key] = dom.window[key];
 // jsdom has no FontFaceSet
 document.fonts = { load: async () => [], ready: Promise.resolve(), check: () => true };
 // jsdom has no PointerEvent / WheelEvent constructors with all fields: tests use MouseEvent.
@@ -74,9 +76,10 @@ export function stub(name = "stub") {
 // Real base class so `class X extends HandlebarsApplicationMixin(ApplicationV2)` works
 class ApplicationV2 {
   static DEFAULT_OPTIONS = {};
-  constructor(options = {}) { this.options = options; }
+  constructor(options = {}) { this.options = options; this.document = options.document; }
+  async _prepareContext() { return {}; }
   render() { return this; }
-  close() { return this; }
+  async close(options) { await this._onClose?.(options); this.closed = true; return this; }
 }
 const HandlebarsApplicationMixin = (Base) => class extends Base {};
 
@@ -84,7 +87,18 @@ const HandlebarsApplicationMixin = (Base) => class extends Base {};
 // PIXI
 // ---------------------------------------------------------------------------
 class DisplayObject {
-  constructor() { this.children = []; this.visible = true; this.position = { set() {} }; this.scale = { set() {} }; this.anchor = { set() {} }; }
+  constructor() {
+    this.children = [];
+    this.visible = true;
+    this.alpha = 1;
+    this.rotation = 0;
+    // Point-like fields that remember what set() was given
+    const point = (x = 0, y = 0) => ({ x, y, set(a = 0, b = a) { this.x = a; this.y = b; } });
+    this.position = point();
+    this.scale = point(1, 1);
+    this.anchor = point();
+    this.pivot = point();
+  }
   addChild(c) { this.children.push(c); c.parent = this; return c; }
   removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; }
   removeChildren() { const c = this.children; this.children = []; return c; }
@@ -96,16 +110,21 @@ class DisplayObject {
   moveTo(...a) { (this.calls ??= []).push(["moveTo", ...a]); return this; }
   lineTo(...a) { (this.calls ??= []).push(["lineTo", ...a]); return this; }
   quadraticCurveTo(...a) { (this.calls ??= []).push(["quadraticCurveTo", ...a]); return this; }
-  beginFill() { return this; }
   endFill() { return this; }
-  drawRect() { return this; }
-  drawCircle() { return this; }
+  beginFill(...a) { (this.calls ??= []).push(["beginFill", ...a]); return this; }
+  drawRect(...a) { (this.calls ??= []).push(["drawRect", ...a]); return this; }
+  drawCircle(...a) { (this.calls ??= []).push(["drawCircle", ...a]); return this; }
+  drawPolygon(...a) { (this.calls ??= []).push(["drawPolygon", ...a]); return this; }
   destroy() { this.destroyed = true; }
   // Minimal PIXI event emitter: tests fire stage events with emit()
   on(name, fn) { ((this._listeners ??= {})[name] ??= []).push(fn); return this; }
   off(name, fn) { if (this._listeners?.[name]) this._listeners[name] = this._listeners[name].filter((f) => f !== fn && f._orig !== fn); return this; }
   once(name, fn) { const w = (...a) => { this.off(name, w); fn(...a); }; w._orig = fn; return this.on(name, w); }
   emit(name, ...args) { for (const fn of [...(this._listeners?.[name] ?? [])]) fn(...args); return this; }
+}
+class Text extends DisplayObject {
+  constructor(text = "", style = {}) { super(); this.text = text; this.style = style; }
+  get width() { return String(this.text).length * (this.style.fontSize ?? 26) * 0.6; }
 }
 class TextStyle {
   constructor(o = {}) { Object.assign(this, { fontSize: 26, wordWrapWidth: 100 }, o); }
@@ -124,8 +143,9 @@ const TextMetrics = {
 };
 globalThis.PIXI = new Proxy({
   DisplayObject, Container: DisplayObject, Graphics: DisplayObject, Sprite: DisplayObject,
-  Text: DisplayObject, HTMLText: DisplayObject, TextStyle, HTMLTextStyle: TextStyle, TextMetrics, CanvasTextMetrics: TextMetrics,
-  Texture: { EMPTY: {}, from: () => ({}) }, Rectangle: class {}, Point: class { constructor(x = 0, y = 0) { this.x = x; this.y = y; } },
+  Text, HTMLText: Text, TextStyle, HTMLTextStyle: TextStyle, TextMetrics, CanvasTextMetrics: TextMetrics,
+  Texture: { EMPTY: {}, from: () => ({ width: 100, height: 100 }) },
+  Assets: { load: async (src) => ({ src, width: 100, height: 100, baseTexture: {} }) }, Rectangle: class {}, Point: class { constructor(x = 0, y = 0) { this.x = x; this.y = y; } },
   filters: stub("PIXI.filters"), BLEND_MODES: {}, utils: stub("PIXI.utils"),
 }, { get: (t, p) => (p in t ? t[p] : (t[p] = stub(`PIXI.${String(p)}`))) });
 
@@ -183,6 +203,7 @@ class Drawing extends DisplayObject {
   async draw() { return this; }
   async refresh() { this.refreshCount++; return this; }
   _refreshState() {}
+  _getTargetAlpha() { return 1; }
   activateListeners() {}
   get isVisible() { return true; }
 }
@@ -194,7 +215,8 @@ const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = se
 globalThis.foundry = new Proxy({
   utils: new Proxy({
     deepClone: clone, debounce, mergeObject: (a, b) => mergeInto(a, b), randomID: () => Math.random().toString(36).slice(2, 18),
-    isNewerVersion: () => false, getProperty: (o, k) => k.split(".").reduce((x, p) => x?.[p], o),
+    isNewerVersion: () => false,
+    Color: { multiplyScalar: (c, f) => (Math.round(((c >> 16) & 255) * f) << 16) | (Math.round(((c >> 8) & 255) * f) << 8) | Math.round((c & 255) * f) }, getProperty: (o, k) => k.split(".").reduce((x, p) => x?.[p], o),
   }, { get: (t, p) => (p in t ? t[p] : (t[p] = stub(`foundry.utils.${String(p)}`))) }),
   canvas: new Proxy({ placeables: new Proxy({ Drawing }, { get: (t, p) => (p in t ? t[p] : (t[p] = stub(String(p)))) }) },
     { get: (t, p) => (p in t ? t[p] : (t[p] = stub(`foundry.canvas.${String(p)}`))) }),
@@ -223,13 +245,18 @@ export const settings = {
   get(ns, key) {
     const id = `${ns}.${key}`;
     if (settingValues.has(id)) return settingValues.get(id);
-    return clone(settingDefs.get(id)?.default);
+    // Foundry throws on a setting nobody registered: so does the mock
+    if (!settingDefs.has(id)) throw new Error(`"${id}" is not a registered game setting`);
+    return clone(settingDefs.get(id).default);
   },
   async set(ns, key, value) { settingValues.set(`${ns}.${key}`, value); settingDefs.get(`${ns}.${key}`)?.onChange?.(value); return value; },
   settings: settingDefs,
   /** Test helper: forget values set by a test. */
   reset() { settingValues.clear(); },
 };
+
+// Core settings the module reads
+settings.register("core", "permissions", { scope: "world", default: {} });
 
 globalThis.game = {
   settings,
@@ -269,7 +296,7 @@ export function resetCanvas() {
   globalThis.canvas = {
     ready: true,
     scene,
-    app: { view },
+    app: { view, ticker: { fns: new Set(), add(fn) { this.fns.add(fn); }, remove(fn) { this.fns.delete(fn); } } },
     stage: Object.assign(new DisplayObject(), { pivot: { x: 0, y: 0 } }),
     primary: new DisplayObject(),
     interface: new DisplayObject(),

@@ -1,6 +1,7 @@
 import { MODULE_ID, DEFAULT_CONNECTION_LINE_WIDTH, DEFAULT_CONNECTION_LINE_STYLE } from "../config.js";
 import { InvestigationBoardState } from "../state.js";
 import { showYarnPalette } from "../apps/yarn-palette.js";
+import { isFocusDimmed, isConnectionDimmed, DIM_ALPHA } from "./focus.js";
 import { collaborativeUpdate } from "../utils/socket-handler.js";
 import { getEffectiveScale } from "../utils/helpers.js";
 import { isVeiledAt } from "../utils/revelation.js";
@@ -63,20 +64,24 @@ function pseudoRandom(seed) {
 }
 
 // Helper function to draw a yarn line
+// Stable per-string seed from its end points, so the texture doesn't flicker between redraws.
+function yarnSeed(x1, y1, x2, y2) {
+  return Math.floor((Math.abs(x1) + Math.abs(y1) + Math.abs(x2) + Math.abs(y2)) * 100) % 10000;
+}
+
 // Control point of a yarn string's sagging curve. Shared by drawing and hit-testing.
 function yarnControlPoint(x1, y1, x2, y2, sceneScale) {
   const distance = Math.hypot(x2 - x1, y2 - y1);
   const ctrlX = (x1 + x2) / 2 + (x2 - x1) * 0.05;
   const ctrlY = (y1 + y2) / 2 + distance * 0.15;
-  // Use a stable seed based on coordinates to stop flickering
-  const stableSeed = Math.floor((Math.abs(x1) + Math.abs(y1) + Math.abs(x2) + Math.abs(y2)) * 100) % 10000;
-  const wobble = (stableSeed % 100 / 100) * (20 * sceneScale) - (10 * sceneScale);
+  const wobble = (yarnSeed(x1, y1, x2, y2) % 100 / 100) * (20 * sceneScale) - (10 * sceneScale);
   return { x: ctrlX + wobble, y: ctrlY };
 }
 
-function drawYarnLine(graphics, x1, y1, x2, y2, color, width, animated = false, animationOffset = 0) {
+function drawYarnLine(graphics, x1, y1, x2, y2, color, width, animated = false, animationOffset = 0, color2 = null) {
   const sceneScale = getEffectiveScale();
   const distance = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+  const stableSeed = yarnSeed(x1, y1, x2, y2);   // used by the twist, highlight and loose ends
   const { x: controlPointX, y: controlPointY } = yarnControlPoint(x1, y1, x2, y2, sceneScale);
 
   // --- DRAW SHADOW LINE FIRST ---
@@ -136,8 +141,9 @@ function drawYarnLine(graphics, x1, y1, x2, y2, color, width, animated = false, 
       graphics.lineTo(points[i].x, points[i].y);
     }
 
-    // 2. Draw "Twisted" diagonal texture (Deterministic)
-    const stepSize = Math.max(2 * sceneScale, width * 1.2);
+    // 2. Draw "Twisted" diagonal texture (Deterministic). A hypothesis string twists a
+    //    second colour in instead of the dark fibre shading: a two-colour cord.
+    const stepSize = color2 !== null ? Math.max(3 * sceneScale, width * 1.7) : Math.max(2 * sceneScale, width * 1.2);
     let currentDist = 0;
     
     for (let i = 0; i < points.length - 1; i++) {
@@ -160,7 +166,8 @@ function drawYarnLine(graphics, x1, y1, x2, y2, color, width, animated = false, 
           const randThick = Math.max(1 * sceneScale, (width / 2) * (0.8 + pseudoRandom(twistSeed) * 0.4));
           const randLen = width * (1.0 + pseudoRandom(twistSeed + 2) * 0.4);
           
-          graphics.lineStyle(randThick, 0x000000, 0.4);
+          if (color2 !== null) graphics.lineStyle(Math.max(randThick * 1.5, width * 0.7), color2, 0.95);
+          else graphics.lineStyle(randThick, 0x000000, 0.4);
           
           const sx = px - Math.cos(twistAngle) * (randLen / 2);
           const sy = py - Math.sin(twistAngle) * (randLen / 2);
@@ -378,7 +385,7 @@ function drawCircuitDot(graphics, x, y, color, width, isEndpoint) {
 }
 
 // Helper function to draw a circuit-style connection line
-function drawCircuitLine(graphics, x1, y1, side1, x2, y2, side2, color, width, animated = false, animationOffset = 0) {
+function drawCircuitLine(graphics, x1, y1, side1, x2, y2, side2, color, width, animated = false, animationOffset = 0, color2 = null) {
   const sceneScale = getEffectiveScale();
   const chamferSize = Math.max(width * 3, 16 * sceneScale);
   const stubLen = Math.max(width * 4, 28 * sceneScale);
@@ -391,6 +398,18 @@ function drawCircuitLine(graphics, x1, y1, side1, x2, y2, side2, color, width, a
   strokePolyline(graphics, points, width * 3, color, 0.10);
   strokePolyline(graphics, points, width * 1.6, color, 0.3);
   strokePolyline(graphics, points, Math.max(width * 0.6, 1), 0xFFFFFF, 0.9);
+  // Hypothesis: dashes of the second colour along the trace
+  if (color2 !== null) {
+    const total = pathLength(points);
+    const dash = Math.max(width * 4, 10 * sceneScale);
+    graphics.lineStyle(Math.max(width * 1.2, 2), color2, 0.95);
+    for (let d = 0; d < total; d += dash * 2) {
+      const a = pointAtDistance(points, d);
+      const b = pointAtDistance(points, Math.min(d + dash, total));
+      graphics.moveTo(a.x, a.y);
+      graphics.lineTo(b.x, b.y);
+    }
+  }
 
   drawCircuitDot(graphics, x1, y1, color, width, true);
   drawCircuitDot(graphics, x2, y2, color, width, true);
@@ -426,14 +445,162 @@ function drawCircuitLine(graphics, x1, y1, side1, x2, y2, side2, color, width, a
 // side1/side2 ("top"|"right"|"bottom"|"left") are anchor sides, circuit-mode only —
 // side2 may be omitted for a live drag preview (free-floating endpoint). Yarn mode
 // ignores both; its curve is a pure function of the two points.
-function drawConnectionLine(graphics, x1, y1, side1, x2, y2, side2, colorInput, width, animated = false, animationOffset = 0) {
+function drawConnectionLine(graphics, x1, y1, side1, x2, y2, side2, colorInput, width, animated = false, animationOffset = 0, color2Input = null) {
   const style = game.settings.get(MODULE_ID, "connectionLineStyle") || DEFAULT_CONNECTION_LINE_STYLE;
   if (style === "circuit") {
-    drawCircuitLine(graphics, x1, y1, side1, x2, y2, side2, toCircuitColorNum(colorInput), width, animated, animationOffset);
+    const c2 = color2Input === null ? null : toCircuitColorNum(color2Input);
+    drawCircuitLine(graphics, x1, y1, side1, x2, y2, side2, toCircuitColorNum(colorInput), width, animated, animationOffset, c2);
   } else {
-    drawYarnLine(graphics, x1, y1, x2, y2, toYarnColorNum(colorInput), width, animated, animationOffset);
+    const c2 = color2Input === null ? null : toYarnColorNum(color2Input);
+    drawYarnLine(graphics, x1, y1, x2, y2, toYarnColorNum(colorInput), width, animated, animationOffset, c2);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Tape on a string: a strip of masking tape stuck across the middle of the string,
+// with the string's label and/or an arrow written on it.
+// conn.label (text), conn.arrow: "none" | "forward" (source → target) | "back" | "both"
+// ---------------------------------------------------------------------------
+export const DEFAULT_HYPOTHESIS_COLOR = "#f5f5f5";
+const TAPE_COLOR = 0xefe3b0;
+const TAPE_INK = 0x222222;
+let tapesContainer = null;
+const tapes = new Map(); // "sourceId>targetId" → PIXI.Container
+
+/** Middle of a drawn string and its direction there (radians, source → target). */
+export function connectionMidpoint(p0, side0, p1, side1) {
+  const sceneScale = getEffectiveScale();
+  const style = game.settings.get(MODULE_ID, "connectionLineStyle") || DEFAULT_CONNECTION_LINE_STYLE;
+  if (style === "circuit") {
+    const width = (game.settings.get(MODULE_ID, "connectionLineWidth") || DEFAULT_CONNECTION_LINE_WIDTH) * sceneScale;
+    const stub = Math.max(width * 4, 28 * sceneScale);
+    const points = chamferCorners(getCircuitRoutePoints(p0.x, p0.y, side0, p1.x, p1.y, side1, stub), Math.max(width * 3, 16 * sceneScale));
+    const half = pathLength(points) / 2;
+    let walked = 0;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (walked + len >= half || i === points.length - 1) {
+        return { ...pointAtDistance(points, half), angle: Math.atan2(b.y - a.y, b.x - a.x) };
+      }
+      walked += len;
+    }
+  }
+  // Yarn: quadratic curve at t = 0.5; its tangent there is parallel to p0 → p1
+  const c = yarnControlPoint(p0.x, p0.y, p1.x, p1.y, sceneScale);
+  return {
+    x: 0.25 * p0.x + 0.5 * c.x + 0.25 * p1.x,
+    y: 0.25 * p0.y + 0.5 * c.y + 0.25 * p1.y,
+    angle: Math.atan2(p1.y - p0.y, p1.x - p0.x),
+  };
+}
+
+/** Keep writing upright: a tape pointing left is turned half a turn (and its arrows swap). */
+export function uprightAngle(angle) {
+  let a = Math.atan2(Math.sin(angle), Math.cos(angle));
+  let flipped = false;
+  if (a > Math.PI / 2) { a -= Math.PI; flipped = true; }
+  else if (a < -Math.PI / 2) { a += Math.PI; flipped = true; }
+  return { angle: a, flipped };
+}
+
+function tapeShape(g, w, h, offset, color, alpha) {
+  // Torn ends: a small zigzag on the left and right edges
+  const teeth = 4, tooth = h * 0.09, pts = [];
+  pts.push(-w / 2 + offset, -h / 2 + offset, w / 2 + offset, -h / 2 + offset);
+  for (let i = 1; i <= teeth; i++) pts.push(w / 2 + offset - (i % 2 ? tooth : 0), -h / 2 + (h * i) / teeth + offset);
+  pts.push(-w / 2 + offset, h / 2 + offset);
+  for (let i = teeth - 1; i >= 1; i--) pts.push(-w / 2 + offset + (i % 2 ? tooth : 0), -h / 2 + (h * i) / teeth + offset);
+  g.lineStyle(0);
+  g.beginFill(color, alpha);
+  g.drawPolygon(pts);
+  g.endFill();
+}
+
+/** A drawn arrow 1.6 × size long, centred on cx, pointing towards dir (±1). */
+function arrowHead(g, cx, dir, size) {
+  g.lineStyle(Math.max(size * 0.16, 1), TAPE_INK, 0.9);   // shaft
+  g.moveTo(cx - dir * size * 0.8, 0);
+  g.lineTo(cx + dir * size * 0.1, 0);
+  g.lineStyle(0);
+  g.beginFill(TAPE_INK, 0.9);                              // head
+  g.drawPolygon([cx + dir * size * 0.8, 0, cx, -size * 0.42, cx, size * 0.42]);
+  g.endFill();
+}
+
+/** (Re)build the tape's content: torn strip, label, arrow(s). */
+export function buildTape(container, conn, flipped, sceneScale) {
+  for (const child of container.removeChildren()) child.destroy?.({ children: true });
+  const fontSize = 14 * sceneScale;
+  const label = String(conn.label ?? "").trim();
+  const arrow = conn.arrow || "none";
+  // Arrow direction in tape space: +1 = towards the tape's right end
+  const forward = flipped ? -1 : 1;
+  const dirs = arrow === "forward" ? [forward] : arrow === "back" ? [-forward] : arrow === "both" ? [-1, 1] : [];
+
+  let text = null, textW = 0;
+  if (label) {
+    text = new PIXI.Text(label, new PIXI.TextStyle({
+      fontFamily: game.settings.get(MODULE_ID, "font") || "Rock Salt",
+      fontSize, fill: TAPE_INK, align: "center",
+    }));
+    text.anchor.set(0.5);
+    textW = text.width || label.length * fontSize * 0.6;
+  }
+  const arrowSize = fontSize * 0.9;
+  const slot = arrowSize * 1.6;
+  const gap = label && dirs.length ? fontSize * 0.25 : 0;
+  const contentW = textW + dirs.length * (slot + gap);
+  const w = Math.max(contentW + fontSize * 1.4, fontSize * 3);
+  const h = fontSize * 1.9;
+
+  const g = new PIXI.Graphics();
+  tapeShape(g, w, h, 2 * sceneScale, 0x000000, 0.18);
+  tapeShape(g, w, h, 0, TAPE_COLOR, 0.9);
+  // Arrows sit beside the text on the side they point to ("both": one at each end)
+  for (const dir of dirs) {
+    let cx;
+    if (label) cx = dir * (textW / 2 + gap + slot / 2);   // beside the text
+    else if (dirs.length === 2) cx = dir * slot * 0.6;    // ← → on a bare tape
+    else cx = 0;                                           // a single arrow, centred
+    arrowHead(g, cx, dir, arrowSize);
+  }
+  container.addChild(g);
+  if (text) container.addChild(text);
+  container._ibTapeSize = { w, h };
+}
+
+function tapeKey(sourceId, targetId) { return `${sourceId}>${targetId}`; }
+
+function placeTape(sourceId, conn, mid, alpha, sceneScale, used) {
+  if (!tapesContainer || tapesContainer.destroyed) {
+    tapesContainer = new PIXI.Container();
+    tapesContainer.zIndex = 12; // over the strings (10), under the pins (20)
+    tapesContainer.eventMode = "none";
+    canvas.drawings.addChild(tapesContainer);
+    tapes.clear();
+  }
+  const key = tapeKey(sourceId, conn.targetId);
+  const { angle, flipped } = uprightAngle(mid.angle);
+  const signature = [conn.label ?? "", conn.arrow ?? "", flipped, sceneScale.toFixed(3), game.settings.get(MODULE_ID, "font")].join("|");
+  let tape = tapes.get(key);
+  if (!tape || tape.destroyed) {
+    tape = new PIXI.Container();
+    tapes.set(key, tape);
+    tapesContainer.addChild(tape);
+  }
+  if (tape._ibSignature !== signature) {
+    buildTape(tape, conn, flipped, sceneScale);
+    tape._ibSignature = signature;
+  }
+  tape.position.set(mid.x, mid.y);
+  tape.rotation = angle;
+  tape.alpha = alpha;
+  used.add(key);
+}
+
+/** Tapes currently on the board (for tests and debugging). */
+export function getTapes() { return tapes; }
 
 /**
  * Update pin positions and listeners. Call only when drawings change or canvas is ready.
@@ -594,7 +761,7 @@ export function updatePins() {
           });
         }
         drawing.pinSprite.visible = !hiddenFromViewer;
-        drawing.pinSprite.alpha = hiddenAlpha;
+        drawing.pinSprite.alpha = isFocusDimmed(drawing) ? Math.min(hiddenAlpha, DIM_ALPHA) : hiddenAlpha;
 
         pinsContainer.addChild(drawing.pinSprite);
       }
@@ -789,6 +956,17 @@ export function drawAllConnectionLines(animationOffset = 0) {
     hiddenLines.clear();
   }
 
+  // Strings outside focus mode's set: drawn faded into their own child layer
+  let dimLines = connectionLinesContainer._ibDimLines;
+  if (!dimLines || dimLines.destroyed) {
+    dimLines = connectionLinesContainer._ibDimLines = new PIXI.Graphics();
+    dimLines.alpha = DIM_ALPHA;
+    connectionLinesContainer.addChild(dimLines);
+  } else {
+    dimLines.clear();
+  }
+  const usedTapes = new Set();
+
   const useAnchors = (game.settings.get(MODULE_ID, "connectionLineStyle") || DEFAULT_CONNECTION_LINE_STYLE) === "circuit";
 
   canvas.drawings.placeables.forEach(drawing => {
@@ -817,8 +995,14 @@ export function drawAllConnectionLines(animationOffset = 0) {
 
       let lineColor = conn.color || "#FF0000";
       const lineWidth = (conn.width || game.settings.get(MODULE_ID, "connectionLineWidth") || DEFAULT_CONNECTION_LINE_WIDTH) * sceneScale;
+      const dimmed = !lineHidden && isConnectionDimmed(drawing.document.id, conn.targetId);
+      const color2 = conn.hypothesis ? (conn.color2 || DEFAULT_HYPOTHESIS_COLOR) : null;
+      if (conn.label || (conn.arrow && conn.arrow !== "none")) {
+        const mid = connectionMidpoint(sourcePin, conn.sourceAnchor || "top", targetPin, conn.targetAnchor || "top");
+        placeTape(drawing.document.id, conn, mid, lineHidden ? 0.4 : dimmed ? DIM_ALPHA : 1, sceneScale, usedTapes);
+      }
       drawConnectionLine(
-        lineHidden ? hiddenLines : connectionLinesContainer,
+        lineHidden ? hiddenLines : dimmed ? dimLines : connectionLinesContainer,
         sourcePin.x,
         sourcePin.y,
         conn.sourceAnchor || "top",
@@ -828,10 +1012,19 @@ export function drawAllConnectionLines(animationOffset = 0) {
         lineColor,
         lineWidth,
         shouldAnimate,
-        animationOffset
+        animationOffset,
+        color2
       );
     });
   });
+
+  // Tapes of strings that are gone (or lost their label/arrow)
+  for (const [key, tape] of tapes) {
+    if (usedTapes.has(key)) continue;
+    tape.parent?.removeChild(tape);
+    tape.destroy?.({ children: true });
+    tapes.delete(key);
+  }
 }
 
 // Start animating connection lines for a specific drawing
@@ -1689,6 +1882,18 @@ export function beginConnectionFrom(drawing) {
 }
 
 export function cleanupConnectionLines() {
+  if (tapesContainer) {
+    try {
+      if (!tapesContainer.destroyed) {
+        tapesContainer.parent?.removeChild(tapesContainer);
+        tapesContainer.destroy({ children: true });
+      }
+    } catch (err) {
+      console.warn("Investigation Board: Error destroying tapes container", err);
+    }
+    tapesContainer = null;
+    tapes.clear();
+  }
   if (connectionLinesContainer) {
     try {
       if (!connectionLinesContainer.destroyed) {

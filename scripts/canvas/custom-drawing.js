@@ -5,6 +5,7 @@ import { truncateText, fitTextToArea, getNoteTextArea, computeNoteFontSize, reso
 import { NotePreviewer } from "../apps/note-previewer.js";
 import { getEntry } from "../utils/case-files.js";
 import { VideoPlayer } from "../apps/video-player.js";
+import { isFocusDimmed, getFocus, setFocus, clearFocus, DIM_ALPHA } from "./focus.js";
 import { drawAllConnectionLines, beginConnectionFrom, resetPinConnectionState, updateIncomingConnections, isBoardHidden, isInheritedHidden, isUnderVeil } from "./connection-manager.js";
 
 // v13 namespaced imports
@@ -190,6 +191,7 @@ export class CustomDrawing extends Drawing {
   _getTargetAlpha() {
     const noteData = this.document.flags?.[MODULE_ID];
     if (noteData?.type && game.user.isGM && isBoardHidden(this)) return 0.4;
+    if (noteData?.type && isFocusDimmed(this)) return DIM_ALPHA;   // focus mode
     return super._getTargetAlpha();
   }
 
@@ -782,6 +784,35 @@ export class CustomDrawing extends Drawing {
     menu.appendChild(editOption);
     menu.appendChild(viewOption);
 
+    // Focus mode (this client only)
+    const focused = getFocus()?.id === this.document.id;
+    const focusOption = document.createElement('div');
+    focusOption.innerHTML = focused ? '<i class="fas fa-expand"></i> Exit Focus' : '<i class="fas fa-bullseye"></i> Focus';
+    focusOption.classList.add('ib-context-menu-item');
+    focusOption.onclick = (e) => {
+      e.stopPropagation();
+      if (focused) clearFocus(); else setFocus(this.document.id);
+      menu.remove();
+    };
+    menu.appendChild(focusOption);
+
+    // Stacking order: a big coloured note sent to the back works as a zone
+    const sorts = canvas.drawings.placeables
+      .filter(d => d.document.flags?.[MODULE_ID]?.type && d !== this)
+      .map(d => d.document.sort ?? 0);
+    for (const [label, icon, toBack] of [["Send to Back", "fa-arrow-down", true], ["Bring to Front", "fa-arrow-up", false]]) {
+      const opt = document.createElement('div');
+      opt.innerHTML = `<i class="fas ${icon}"></i> ${label}`;
+      opt.classList.add('ib-context-menu-item');
+      opt.onclick = (e) => {
+        e.stopPropagation();
+        const sort = sorts.length ? (toBack ? Math.min(...sorts) - 1 : Math.max(...sorts) + 1) : 0;
+        collaborativeUpdate(this.document.id, { sort });
+        menu.remove();
+      };
+      menu.appendChild(opt);
+    }
+
     if (game.user.isGM) {
       const isHidden = this.document.hidden;
       const toggleVisOption = document.createElement('div');
@@ -850,7 +881,7 @@ export class CustomDrawing extends Drawing {
       menu.appendChild(frameOption);
     }
 
-    const STAMPABLE_TYPES = ["photo", "document", "index", "handout"];
+    const STAMPABLE_TYPES = ["photo", "document", "index", "handout", "sticky", "media", "timeline"];
     if (STAMPABLE_TYPES.includes(noteData.type)) {
       const stampItem = document.createElement('div');
       stampItem.classList.add('ib-context-menu-item', 'ib-has-submenu');
@@ -1040,7 +1071,7 @@ export class CustomDrawing extends Drawing {
   }
 
   async _loadStampTexture(noteData) {
-    const STAMPABLE_TYPES = ["photo", "document", "index", "handout"];
+    const STAMPABLE_TYPES = ["photo", "document", "index", "handout", "sticky", "media", "timeline"];
     const stamp = noteData.stamp;
 
     if (!STAMPABLE_TYPES.includes(noteData.type) || !stamp?.key) {
@@ -1121,7 +1152,7 @@ export class CustomDrawing extends Drawing {
     // sprites from scratch: each layout reuses whatever sprites it finds, so leftovers
     // would keep the old layout's shadow and stacking (a polaroid drawn over its photo).
     if (this._ibLayoutType && this._ibLayoutType !== noteData.type) {
-      for (const key of ["bgShadow", "bgSprite", "photoImageSprite", "photoMask", "noteText", "stampSprite"]) {
+      for (const key of ["bgShadow", "bgSprite", "photoImageSprite", "photoMask", "noteText", "stampSprite", "timelineGfx"]) {
         const sprite = this[key];
         if (!sprite) continue;
         sprite.parent?.removeChild(sprite);
@@ -1143,6 +1174,11 @@ export class CustomDrawing extends Drawing {
         this.docBodyText.destroy();
         this.docBodyText = null;
       }
+    }
+
+    if (noteData.type === "timeline") {
+      await this._drawTimeline(noteData);
+      return;
     }
 
     const isPhoto = noteData.type === "photo";
@@ -1717,7 +1753,14 @@ export class CustomDrawing extends Drawing {
     if (this.noteText && !this.noteText.destroyed) {
       // Offset scales with height so caption stays anchored in the white strip at any note size
       const photoTextOffset = height * (25 / 290);
-      this.noteText.position.set(width / 2, isPhoto ? height - photoTextOffset : height / 2);
+      if (!isPhoto && noteData.textPosition === "top") {
+        // Title at the top: a big note used as a zone keeps its middle free
+        this.noteText.anchor.set(0.5, 0);
+        this.noteText.position.set(width / 2, Math.max(28, height * 0.06));
+      } else {
+        this.noteText.anchor.set(0.5);
+        this.noteText.position.set(width / 2, isPhoto ? height - photoTextOffset : height / 2);
+      }
     }
 
     await this._loadStampTexture(noteData);
@@ -1730,6 +1773,81 @@ export class CustomDrawing extends Drawing {
    *   before the position is committed to the document).
    * @param {number} [y] - Override for this.document.y.
    */
+  /**
+   * Timeline note: a strip of kraft paper with an arrow across it and one tick per
+   * line of the note's text (a date, an event...), labels alternating above / below.
+   */
+  async _drawTimeline(noteData) {
+    for (const key of ["bgShadow", "bgSprite", "photoImageSprite", "photoMask", "noteText"]) {
+      const sprite = this[key];
+      if (!sprite) continue;
+      sprite.parent?.removeChild(sprite);
+      if (!sprite.destroyed) sprite.destroy();
+      this[key] = null;
+    }
+    if (!this.timelineGfx || this.timelineGfx.destroyed) {
+      this.timelineGfx = new PIXI.Container();
+      this.shape.addChild(this.timelineGfx);
+    }
+    for (const child of this.timelineGfx.removeChildren()) child.destroy?.({ children: true });
+
+    const w = this.document.shape.width || 900;
+    const h = this.document.shape.height || 220;
+    const ink = resolveInk(noteData.textColor);
+    const inkNum = typeof ink === "string" ? parseInt(ink.replace("#", ""), 16) : Number(ink) || 0;
+    const g = new PIXI.Graphics();
+
+    // Paper strip with a soft shadow
+    g.beginFill(0x000000, 0.18);
+    g.drawRect(6, 6, w, h);
+    g.endFill();
+    g.beginFill(0xe6d3a8, 1);
+    g.drawRect(0, 0, w, h);
+    g.endFill();
+
+    // Arrow across the middle
+    const midY = h / 2;
+    const left = w * 0.04, right = w * 0.96;
+    const lw = Math.max(3, h * 0.025);
+    g.lineStyle(lw, inkNum, 1);
+    g.moveTo(left, midY);
+    g.lineTo(right - lw * 3, midY);
+    g.lineStyle(0);
+    g.beginFill(inkNum, 1);
+    g.drawPolygon([right, midY, right - lw * 5, midY - lw * 2.5, right - lw * 5, midY + lw * 2.5]);
+    g.endFill();
+
+    // One tick per line of text
+    const entries = timelineEntries(noteData.text);
+    const n = entries.length;
+    const first = w * 0.1, last = w * 0.86;
+    const step = n > 1 ? (last - first) / (n - 1) : 0;
+    const fontSize = (noteData.fontSize || 14) * (h / 220);
+    this.timelineGfx.addChild(g);
+    entries.forEach((label, i) => {
+      const x = n > 1 ? first + step * i : (first + last) / 2;
+      const above = i % 2 === 0;
+      g.lineStyle(lw, inkNum, 1);
+      g.moveTo(x, midY - h * 0.08);
+      g.lineTo(x, midY + h * 0.08);
+      g.lineStyle(0);
+      g.beginFill(inkNum, 1);
+      g.drawCircle(x, midY, lw * 1.6);
+      g.endFill();
+      const text = new PIXI.Text(label, new PIXI.TextStyle({
+        fontFamily: noteData.font || game.settings.get(MODULE_ID, "font"),
+        fontSize, fill: ink, align: "center", wordWrap: true,
+        wordWrapWidth: Math.max(n > 1 ? step * 1.9 : w * 0.8, 40),
+      }));
+      text.anchor.set(0.5, above ? 1 : 0);
+      text.position.set(x, above ? midY - h * 0.11 : midY + h * 0.11);
+      this.timelineGfx.addChild(text);
+    });
+
+    await this._loadPinTexture(noteData);
+    await this._loadStampTexture(noteData);
+  }
+
   _getPinPosition(x = this.document.x, y = this.document.y) {
     const noteData = this.document.flags[MODULE_ID];
     if (!noteData) return { x, y };
@@ -1862,4 +1980,9 @@ export function isVideoMedia(noteData) {
   if (!noteData?.videoPath) return false;
   const ext = noteData.videoPath.split(".").pop().toLowerCase();
   return VIDEO_EXTENSIONS.includes(ext);
+}
+
+/** The ticks of a timeline note: one per non-empty line of its text. */
+export function timelineEntries(text) {
+  return String(text ?? "").split("\n").map(l => l.trim()).filter(Boolean);
 }

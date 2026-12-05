@@ -99,6 +99,9 @@ export class CustomDrawingSheet extends DrawingConfig {
     // Merge custom data into context
     context.noteType = customData.noteType;
     context.showTextFields = customData.showTextFields;
+    context.showTextPosition = customData.showTextPosition;
+    context.textPosition = customData.textPosition;
+    context.isTimeline = context.noteType === 'timeline';
     context.text = customData.text;
     context.image = customData.image;
     context.audioPath = customData.audioPath;
@@ -214,7 +217,9 @@ export class CustomDrawingSheet extends DrawingConfig {
       noteType: noteType,
       // Computed here, not with (or …) in the template: some systems (City of Mist)
       // replace the global `or` helper with one that reads only two arguments.
-      showTextFields: ["sticky", "photo", "index"].includes(noteType),
+      showTextFields: ["sticky", "photo", "index", "timeline"].includes(noteType),
+      showTextPosition: ["sticky", "index"].includes(noteType),
+      textPosition: ibFlags.textPosition === "top" ? "top" : "center",
       text: ibFlags.text ?? '',
       audioPath: ibFlags.audioPath || '',
       audioEffectEnabled: ibFlags.audioEffectEnabled !== false,
@@ -919,6 +924,11 @@ export class CustomDrawingSheet extends DrawingConfig {
 
           if (data.tint !== undefined) {
             updates[`flags.${MODULE_ID}.tint`] = data.tint;
+          }
+
+          // Text at the top (zone title) or centred
+          if (data.textPosition !== undefined) {
+            updates[`flags.${MODULE_ID}.textPosition`] = data.textPosition === 'top' ? 'top' : 'center';
           }
 
           if (data.textColor !== undefined) {
